@@ -222,6 +222,26 @@ fi
 # (No -u: Lmod and conda's activate scripts reference unset variables.)
 set -eo pipefail
 
+# pip unpacks multi-GB wheels (torch, vLLM, CUDA libraries) in a temp folder.
+# The login node's /tmp is small and cleaned by the system; a file vanishing
+# mid-download shows up as "OSError: Connection broken: FileNotFoundError".
+# Use a temp folder on /scratch1 instead, and retry slow or dropped downloads.
+export TMPDIR="${INT4_TMPDIR:-/scratch1/${USER}/tmp}"
+mkdir -p "$TMPDIR"
+export PIP_RETRIES=10 PIP_TIMEOUT=120
+
+pip_install() {
+    # A few attempts: on a busy login node a big download can still drop.
+    # Already-installed packages are skipped, so a retry only redoes what failed.
+    local i
+    for i in 1 2 3; do
+        python -m pip install "$@" && return 0
+        echo "[env] pip install failed (attempt $i of 3); retrying in 15 s" >&2
+        sleep 15
+    done
+    return 1
+}
+
 load_modules
 
 if env_exists; then
@@ -232,6 +252,9 @@ else
     conda create -y "${CONDA_TARGET[@]}" "python=$PYTHON_VERSION"
 fi
 activate_env
+# .int4_setup_ok marks a COMPLETE install (carc/run_on_carc.sh checks it). Remove
+# it first, so an install that fails halfway is never mistaken for a finished one.
+rm -f "$CONDA_PREFIX/.int4_setup_ok"
 # Must pass BEFORE installing anything, or pip would install into the wrong Python.
 check_python || env_fail "python is not the interpreter of $ENV_LABEL (see above)"
 python -m pip install --upgrade pip
@@ -239,7 +262,7 @@ python -m pip install --upgrade pip
 # 1. vLLM first. vLLM pins an exact PyTorch (and Triton) version; installing it
 #    first lets pip pick that version instead of whatever torch is newest.
 #    Downloads are cached in $PIP_CACHE_DIR on /scratch1, so re-running is fast.
-python -m pip install vllm
+pip_install vllm
 
 # 2. Freeze the torch/triton versions vLLM chose, and pass them as a pip
 #    constraint below. Without this, installing TorchAO could
@@ -253,7 +276,7 @@ cat "$CONSTRAINTS"
 
 # 3. The rest. pyyaml loads config/workloads.yaml; pytest runs tests/.
 #    (No bitblas: excluded, see the CUDA toolkit note at the top.)
-python -m pip install -c "$CONSTRAINTS" triton torchao pyyaml pytest
+pip_install -c "$CONSTRAINTS" triton torchao pyyaml pytest
 
 # 4. CUDA compiler matching PyTorch. Read the exact cuda-toolkit version torch
 #    depends on (e.g. torch 2.11.0+cu130 requires cuda-toolkit==13.0.2) and
@@ -273,7 +296,7 @@ if [[ -z "$CUDA_TOOLKIT_VERSION" ]]; then
     env_fail "installed torch does not declare a cuda-toolkit==X dependency; cannot pick a matching nvcc automatically"
 fi
 echo "[env] installing cuda-toolkit[$CUDA_EXTRAS]==$CUDA_TOOLKIT_VERSION (matches torch)"
-python -m pip install -c "$CONSTRAINTS" "cuda-toolkit[$CUDA_EXTRAS]==$CUDA_TOOLKIT_VERSION"
+pip_install -c "$CONSTRAINTS" "cuda-toolkit[$CUDA_EXTRAS]==$CUDA_TOOLKIT_VERSION"
 
 echo
 echo "[env] installed versions in $ENV_LABEL:"
@@ -291,3 +314,6 @@ if [[ "$TORCH_CUDA" == "$NVCC_CUDA" ]]; then
 else
     echo "[env] WARNING: nvcc CUDA $NVCC_CUDA does not match torch CUDA $TORCH_CUDA" >&2
 fi
+
+touch "$CONDA_PREFIX/.int4_setup_ok"
+echo "[env] setup complete: $ENV_LABEL"

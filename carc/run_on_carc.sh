@@ -91,12 +91,14 @@ figures() {
 }
 
 env_exists() {
-    rssh "test -d $(printf %q "$INT4_ENV_PREFIX")/conda-meta"
+    # The marker is written only by a COMPLETE carc/env_setup.sh run, so a
+    # half-finished install (e.g. a dropped download) is set up again.
+    rssh "test -f $(printf %q "$INT4_ENV_PREFIX")/.int4_setup_ok"
 }
 
 check_env() {
     if ! env_exists; then
-        echo "ERROR: no conda environment at $INT4_ENV_PREFIX on CARC."
+        echo "ERROR: no complete conda environment at $INT4_ENV_PREFIX on CARC."
         echo "Create it once (takes ~20 min, login node, no GPU):  CARC_USER=$CARC_USER $0 setup"
         echo "or run everything at once:                          CARC_USER=$CARC_USER $0 all"
         exit 1
