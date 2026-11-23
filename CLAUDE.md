@@ -54,6 +54,9 @@ Goal is a correct, well-explained study — NOT beating Marlin.
   latencies by up to 1.65x (`analysis/flush_experiment.py`). Result CSVs from before
   2026-11-16 used the write flush and must not be reported.
 - Report the median of at least 100 runs.
+- Final numbers come from `carc/jobs/full_bench.sh` (full sweep); `analysis/report.py` turns
+  its CSV into tables and figures. Roofline compute ceilings are spec values under
+  `roofline:` in the config; the memory roof is the harness's measured peak.
 - Record: latency (us), effective bandwidth (GB/s), % of measured peak bandwidth, speedup vs
   cuBLAS FP16 (`impls/cublas`) and vs cuBLAS BF16 (`impls/cublas_bf16`).
 - Bytes for INT4 = N*K/2 (weights) + scales/zeros + activations in + outputs out.
@@ -109,10 +112,11 @@ int4-kernel-study/
 │   └── cuda_kernel/          # our CUDA kernel
 ├── carc/
 │   ├── env_setup.sh          # conda environment + module loads
-│   └── jobs/                 # Slurm job scripts
+│   ├── run_on_carc.sh        # run FROM YOUR MACHINE: push, sbatch, wait, pull results, plot
+│   └── jobs/                 # Slurm job scripts (full_bench.sh = final numbers)
 ├── tests/                    # correctness tests (pytest) for every implementation
 ├── results/                  # raw CSVs (never edit by hand)
-└── analysis/                 # plots, roofline, tables for the report
+└── analysis/                 # plots, roofline, tables for the report (report.py)
 ```
 
 ### Rules for this layout

@@ -17,7 +17,7 @@
 #
 # Options (environment variables; set any of them before running/sourcing to override):
 #   INT4_ENV_PREFIX  full path of the environment
-#                    (default: /project2/prasanna_933/hsharma9/int4-env).
+#                    (default: /project2/prasanna_933/${USER}/int4-env).
 #                    /project2 instead of home because vLLM + PyTorch take
 #                    roughly 10 GB. Set it to an EMPTY string to use a named
 #                    environment (INT4_ENV) in conda's default location instead.
@@ -25,9 +25,9 @@
 #                    (default: int4-study)
 #   PYTHON_VERSION   Python for a NEW environment (default: 3.11, the version of
 #                    the existing int4-env). Ignored if the environment exists.
-#   PIP_CACHE_DIR    pip download cache   (default: /scratch1/hsharma9/cache/pip)
-#   CONDA_PKGS_DIRS  conda package cache  (default: /scratch1/hsharma9/cache/conda_pkgs)
-#   HF_HOME          Hugging Face cache for model weights (default: /scratch1/hsharma9/hf_cache)
+#   PIP_CACHE_DIR    pip download cache   (default: /scratch1/${USER}/cache/pip)
+#   CONDA_PKGS_DIRS  conda package cache  (default: /scratch1/${USER}/cache/conda_pkgs)
+#   HF_HOME          Hugging Face cache for model weights (default: /scratch1/${USER}/hf_cache)
 #   OPENBLAS_NUM_THREADS, OMP_NUM_THREADS, MKL_NUM_THREADS
 #                    CPU threads for numpy/torch math libraries (default: 1 each).
 #                    Job scripts can raise them to $SLURM_CPUS_PER_TASK.
@@ -50,12 +50,12 @@
 
 # "${VAR-default}" (no colon) keeps an explicitly empty INT4_ENV_PREFIX empty,
 # which selects the named-environment mode below.
-export INT4_ENV_PREFIX="${INT4_ENV_PREFIX-/project2/prasanna_933/hsharma9/int4-env}"
+export INT4_ENV_PREFIX="${INT4_ENV_PREFIX-/project2/prasanna_933/${USER}/int4-env}"
 INT4_ENV="${INT4_ENV:-int4-study}"
 PYTHON_VERSION="${PYTHON_VERSION:-3.11}"
-export PIP_CACHE_DIR="${PIP_CACHE_DIR:-/scratch1/hsharma9/cache/pip}"
-export CONDA_PKGS_DIRS="${CONDA_PKGS_DIRS:-/scratch1/hsharma9/cache/conda_pkgs}"
-export HF_HOME="${HF_HOME:-/scratch1/hsharma9/hf_cache}"
+export PIP_CACHE_DIR="${PIP_CACHE_DIR:-/scratch1/${USER}/cache/pip}"
+export CONDA_PKGS_DIRS="${CONDA_PKGS_DIRS:-/scratch1/${USER}/cache/conda_pkgs}"
+export HF_HOME="${HF_HOME:-/scratch1/${USER}/hf_cache}"
 mkdir -p "$PIP_CACHE_DIR" "$CONDA_PKGS_DIRS" "$HF_HOME"
 
 # CPU thread pools. OpenBLAS (loaded by numpy), OpenMP and MKL each start one

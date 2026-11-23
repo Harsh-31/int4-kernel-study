@@ -1,0 +1,146 @@
+#!/bin/bash
+# Run a job on USC CARC from YOUR machine: push the code, submit the Slurm job,
+# wait for it, pull results/ back, and make the figures locally.
+#
+#   CARC_USER=<netid> carc/run_on_carc.sh setup       # once: create the conda env (login node, no GPU)
+#   CARC_USER=<netid> carc/run_on_carc.sh full        # full sweep on an A100 (tests + benchmark + tables)
+#   CARC_USER=<netid> carc/run_on_carc.sh early       # early sweep (quick check, ~30 min)
+#   CARC_USER=<netid> carc/run_on_carc.sh inspect     # Triton register/spill + tile sweep
+#   CARC_USER=<netid> carc/run_on_carc.sh gpu_check   # 1-minute A40 sanity check
+#   CARC_USER=<netid> carc/run_on_carc.sh pull        # just pull results/ back (+ figures)
+#   CARC_USER=<netid> carc/run_on_carc.sh status      # your queued/running jobs
+#
+# Run it from the repo root. Options (environment variables):
+#   CARC_USER        your CARC / USC NetID (required)
+#   CARC_HOST        login node (default: discovery.usc.edu)
+#   CARC_DIR         repo folder on CARC (default: int4-kernel-study in your CARC home)
+#   INT4_ENV_PREFIX  conda env on CARC (default in carc/env_setup.sh:
+#                    /project2/prasanna_933/<netid>/int4-env); passed to the job
+#   INT4_IMPLS       subset of implementations, passed to the job
+#   NO_WAIT=1        submit and return; run `... pull` later
+#
+# CARC asks for Duo two-factor on every new SSH login. This script opens ONE
+# shared connection (ssh ControlMaster) and reuses it for every step, so you
+# approve Duo once per run.
+#
+# Nothing GPU-related runs on the login node: `setup` only installs packages
+# (allowed there, see carc/env_setup.sh), everything else goes through sbatch.
+
+set -eo pipefail
+
+MODE="${1:-full}"
+: "${CARC_USER:?set CARC_USER to your CARC NetID, e.g. CARC_USER=abc123 $0 $MODE}"
+CARC_HOST="${CARC_HOST:-discovery.usc.edu}"
+CARC_DIR="${CARC_DIR:-int4-kernel-study}"
+REMOTE="$CARC_USER@$CARC_HOST"
+
+cd "$(dirname "$0")/.."      # repo root
+REPO="$(pwd)"
+
+mkdir -p "$HOME/.ssh"
+SSH_OPTS=(-o ControlMaster=auto -o "ControlPath=$HOME/.ssh/cm-%r@%h:%p" -o ControlPersist=6h
+          -o ServerAliveInterval=60)
+rssh() { ssh "${SSH_OPTS[@]}" "$REMOTE" "$@"; }
+RSYNC_SSH="ssh ${SSH_OPTS[*]}"
+
+# Remote command prefix: cd into the repo; forward the optional env vars.
+remote_env() {
+    local s="cd $(printf %q "$CARC_DIR") &&"
+    [[ -n "${INT4_ENV_PREFIX:-}" ]] && s+=" export INT4_ENV_PREFIX=$(printf %q "$INT4_ENV_PREFIX") &&"
+    [[ -n "${INT4_IMPLS:-}" ]] && s+=" export INT4_IMPLS=$(printf %q "$INT4_IMPLS") &&"
+    printf '%s' "$s"
+}
+
+push() {
+    echo "=== push $REPO -> $REMOTE:$CARC_DIR ==="
+    rssh "mkdir -p $(printf %q "$CARC_DIR")/results"
+    # results/ is never pushed (CARC's copy is the source of truth for raw data),
+    # and never deleted on either side.
+    rsync -az -e "$RSYNC_SSH" --delete \
+        --exclude .git/ --exclude results/ --exclude __pycache__/ --exclude .DS_Store \
+        --exclude .pytest_cache/ --exclude '*.ncu-rep' \
+        "$REPO/" "$REMOTE:$CARC_DIR/"
+}
+
+pull() {
+    echo "=== pull $REMOTE:$CARC_DIR/results/ -> results/ ==="
+    mkdir -p "$REPO/results"
+    rsync -az -e "$RSYNC_SSH" --exclude '*.ncu-rep' "$REMOTE:$CARC_DIR/results/" "$REPO/results/"
+}
+
+figures() {
+    # Figures are made here, not on CARC (matplotlib is not in the CARC env).
+    local csv="$1"
+    [[ -f "$csv" ]] || { echo "[run] no $csv to plot"; return 0; }
+    if python3 -c "import yaml, matplotlib" 2>/dev/null; then
+        python3 -m analysis.report "$csv"
+    else
+        echo "[run] python3 needs pyyaml + matplotlib for figures: python3 -m pip install pyyaml matplotlib"
+    fi
+}
+
+check_env() {
+    local prefix="${INT4_ENV_PREFIX:-/project2/prasanna_933/$CARC_USER/int4-env}"
+    if ! rssh "test -d $(printf %q "$prefix")/conda-meta"; then
+        echo "ERROR: no conda environment at $prefix on CARC."
+        echo "Create it once (takes ~20 min, login node, no GPU):  CARC_USER=$CARC_USER $0 setup"
+        echo "or point at an existing one with INT4_ENV_PREFIX=/path/to/env."
+        exit 1
+    fi
+}
+
+wait_for() {
+    local job="$1" state last=""
+    echo "=== waiting for job $job (Ctrl-C stops waiting, not the job; resume with: $0 pull) ==="
+    while :; do
+        state="$(rssh "squeue -h -j $job -o '%T %M %R'" 2>/dev/null || true)"
+        [[ -z "$state" ]] && break
+        if [[ "$state" != "$last" ]]; then
+            echo "[$(date '+%H:%M:%S')] $state"
+            last="$state"
+        fi
+        sleep 60
+    done
+    echo "=== job $job finished: $(rssh "sacct -j $job -X -n -o State,Elapsed" | xargs) ==="
+}
+
+submit() {
+    local script="$1" job
+    push
+    check_env
+    job="$(rssh "$(remote_env) sbatch --parsable $script" | tr -d '[:space:]')"
+    job="${job%%;*}"
+    echo "=== submitted $script as job $job ==="
+    echo "$job" > "$REPO/results/.last_job"
+    [[ -n "${NO_WAIT:-}" ]] && { echo "NO_WAIT set; later: CARC_USER=$CARC_USER $0 pull"; exit 0; }
+    wait_for "$job"
+    pull
+    local log
+    log="$(ls -t "$REPO"/results/*_"$job".log 2>/dev/null | head -1 || true)"
+    if [[ -n "$log" ]]; then
+        echo "=== last lines of $log ==="
+        tail -n 25 "$log"
+    fi
+    JOB="$job"
+}
+
+case "$MODE" in
+    setup)
+        push
+        echo "=== creating the conda env on the login node (installs only, no GPU work) ==="
+        rssh "$(remote_env) bash carc/env_setup.sh"
+        ;;
+    full)      submit carc/jobs/full_bench.sh;     figures "results/full_${JOB}.csv" ;;
+    early)     submit carc/jobs/early_bench.sh;    figures "results/early_${JOB}.csv" ;;
+    inspect)   submit carc/jobs/triton_inspect.sh ;;
+    gpu_check) submit carc/jobs/gpu_check.sh ;;
+    pull)
+        pull
+        job="$(cat "$REPO/results/.last_job" 2>/dev/null || true)"
+        for csv in "results/full_${job}.csv" "results/early_${job}.csv"; do
+            [[ -n "$job" && -f "$csv" ]] && figures "$csv"
+        done
+        ;;
+    status)    rssh "squeue -u $CARC_USER" ;;
+    *)         echo "unknown mode '$MODE' (setup|full|early|inspect|gpu_check|pull|status)"; exit 2 ;;
+esac

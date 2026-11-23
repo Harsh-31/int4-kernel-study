@@ -12,7 +12,8 @@
 # them and are empty without them. The scheme comes from quant_scheme in
 # config/workloads.yaml (symmetric).
 #
-# The log goes to results/early_bench_<jobid>.log.
+# The log goes to results/early_bench_<jobid>.log, the data to
+# results/early_<jobid>.csv, the tables to results/report_early_<jobid>/.
 #
 # Environment location and caches (INT4_ENV_PREFIX, PIP_CACHE_DIR,
 # CONDA_PKGS_DIRS, HF_HOME) are set in carc/env_setup.sh, which this job
@@ -64,7 +65,11 @@ echo
 # --impls as its own argument.
 read -r -a IMPLS <<< "${INT4_IMPLS:-cublas cublas_bf16 marlin torchao triton_kernel triton_kernel_v2 triton_kernel_v2_tuned cuda_kernel}"
 echo "=== early benchmark: ${IMPLS[*]} (scheme from config) ==="
-python run_benchmark.py --early --impls "${IMPLS[@]}"
+python run_benchmark.py --early --impls "${IMPLS[@]}" --out "results/early_${SLURM_JOB_ID}.csv"
+
+echo
+echo "=== report tables ==="
+python -m analysis.report "results/early_${SLURM_JOB_ID}.csv" --no-plots
 
 echo
 echo "=== done at $(date -u '+%Y-%m-%d %H:%M:%S UTC') ==="

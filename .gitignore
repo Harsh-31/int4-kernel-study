@@ -40,3 +40,7 @@ core.*
 # --- OS / editor ----------------------------------------------------------
 .DS_Store
 .idea/
+
+# Nsight Compute reports (large binaries)
+*.ncu-rep
+results/.last_job
