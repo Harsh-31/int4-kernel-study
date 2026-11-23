@@ -2,7 +2,9 @@
 # Run a job on USC CARC from YOUR machine: push the code, submit the Slurm job,
 # wait for it, pull results/ back, and make the figures locally.
 #
-#   CARC_USER=<netid> carc/run_on_carc.sh setup       # once: create the conda env (login node, no GPU)
+#   CARC_USER=<netid> carc/run_on_carc.sh all         # everything: push, create the env if missing,
+#                                                     # submit the full sweep, wait, pull, plot
+#   CARC_USER=<netid> carc/run_on_carc.sh setup       # only create/update the conda env (login node, no GPU)
 #   CARC_USER=<netid> carc/run_on_carc.sh full        # full sweep on an A100 (tests + benchmark + tables)
 #   CARC_USER=<netid> carc/run_on_carc.sh early       # early sweep (quick check, ~30 min)
 #   CARC_USER=<netid> carc/run_on_carc.sh inspect     # Triton register/spill + tile sweep
@@ -13,9 +15,12 @@
 # Run it from the repo root. Options (environment variables):
 #   CARC_USER        your CARC / USC NetID (required)
 #   CARC_HOST        login node (default: discovery.usc.edu)
-#   CARC_DIR         repo folder on CARC (default: int4-kernel-study in your CARC home)
-#   INT4_ENV_PREFIX  conda env on CARC (default in carc/env_setup.sh:
-#                    /project2/prasanna_933/<netid>/int4-env); passed to the job
+#   CARC_SCRATCH     your scratch folder (default: /scratch1/<netid>)
+#   CARC_DIR         repo folder on CARC (default: $CARC_SCRATCH/int4-kernel-study)
+#   INT4_ENV_PREFIX  conda env on CARC (default: $CARC_SCRATCH/int4-env); passed to the job
+#   CARC_ACCOUNT     Slurm account to charge (overrides the #SBATCH --account line).
+#                    Default: your first account whose name contains $CARC_ACCOUNT_MATCH
+#   CARC_ACCOUNT_MATCH  (default: molisch), found with sacctmgr on the login node
 #   INT4_IMPLS       subset of implementations, passed to the job
 #   NO_WAIT=1        submit and return; run `... pull` later
 #
@@ -28,10 +33,13 @@
 
 set -eo pipefail
 
-MODE="${1:-full}"
+MODE="${1:-all}"
 : "${CARC_USER:?set CARC_USER to your CARC NetID, e.g. CARC_USER=abc123 $0 $MODE}"
 CARC_HOST="${CARC_HOST:-discovery.usc.edu}"
-CARC_DIR="${CARC_DIR:-int4-kernel-study}"
+CARC_SCRATCH="${CARC_SCRATCH:-/scratch1/$CARC_USER}"
+CARC_DIR="${CARC_DIR:-$CARC_SCRATCH/int4-kernel-study}"
+INT4_ENV_PREFIX="${INT4_ENV_PREFIX:-$CARC_SCRATCH/int4-env}"
+CARC_ACCOUNT_MATCH="${CARC_ACCOUNT_MATCH:-molisch}"
 REMOTE="$CARC_USER@$CARC_HOST"
 
 cd "$(dirname "$0")/.."      # repo root
@@ -40,13 +48,16 @@ REPO="$(pwd)"
 mkdir -p "$HOME/.ssh"
 SSH_OPTS=(-o ControlMaster=auto -o "ControlPath=$HOME/.ssh/cm-%r@%h:%p" -o ControlPersist=6h
           -o ServerAliveInterval=60)
-rssh() { ssh "${SSH_OPTS[@]}" "$REMOTE" "$@"; }
+# Every remote command runs in a LOGIN shell (bash -l): only that loads CARC's
+# `module` command, which env_setup.sh needs, and sbatch copies this shell's
+# environment into the job.
+rssh() { ssh "${SSH_OPTS[@]}" "$REMOTE" "bash -lc $(printf %q "$*")"; }
 RSYNC_SSH="ssh ${SSH_OPTS[*]}"
 
 # Remote command prefix: cd into the repo; forward the optional env vars.
 remote_env() {
     local s="cd $(printf %q "$CARC_DIR") &&"
-    [[ -n "${INT4_ENV_PREFIX:-}" ]] && s+=" export INT4_ENV_PREFIX=$(printf %q "$INT4_ENV_PREFIX") &&"
+    s+=" export INT4_ENV_PREFIX=$(printf %q "$INT4_ENV_PREFIX") &&"
     [[ -n "${INT4_IMPLS:-}" ]] && s+=" export INT4_IMPLS=$(printf %q "$INT4_IMPLS") &&"
     printf '%s' "$s"
 }
@@ -79,14 +90,38 @@ figures() {
     fi
 }
 
+env_exists() {
+    rssh "test -d $(printf %q "$INT4_ENV_PREFIX")/conda-meta"
+}
+
 check_env() {
-    local prefix="${INT4_ENV_PREFIX:-/project2/prasanna_933/$CARC_USER/int4-env}"
-    if ! rssh "test -d $(printf %q "$prefix")/conda-meta"; then
-        echo "ERROR: no conda environment at $prefix on CARC."
+    if ! env_exists; then
+        echo "ERROR: no conda environment at $INT4_ENV_PREFIX on CARC."
         echo "Create it once (takes ~20 min, login node, no GPU):  CARC_USER=$CARC_USER $0 setup"
-        echo "or point at an existing one with INT4_ENV_PREFIX=/path/to/env."
+        echo "or run everything at once:                          CARC_USER=$CARC_USER $0 all"
         exit 1
     fi
+}
+
+setup_env() {
+    echo "=== creating the conda env at $INT4_ENV_PREFIX (login node; installs only, no GPU work; ~20 min) ==="
+    rssh "$(remote_env) bash carc/env_setup.sh"
+}
+
+pick_account() {
+    # Slurm account to charge. CARC accounts are named <pi>_<number>; list
+    # yours on the login node with: sacctmgr -nP show assoc user=$USER format=account
+    if [[ -z "${CARC_ACCOUNT:-}" ]]; then
+        local all
+        all="$(rssh "sacctmgr -nP show assoc user=$CARC_USER format=account" | sort -u | tr '\n' ' ')"
+        CARC_ACCOUNT="$(tr ' ' '\n' <<< "$all" | grep -i -m1 "$CARC_ACCOUNT_MATCH" || true)"
+        if [[ -z "$CARC_ACCOUNT" ]]; then
+            echo "ERROR: none of your Slurm accounts contains '$CARC_ACCOUNT_MATCH'. Yours: $all"
+            echo "Rerun with CARC_ACCOUNT=<one of them>."
+            exit 1
+        fi
+    fi
+    echo "=== Slurm account: $CARC_ACCOUNT ==="
 }
 
 wait_for() {
@@ -106,9 +141,10 @@ wait_for() {
 
 submit() {
     local script="$1" job
-    push
+    [[ -n "${PUSHED:-}" ]] || push
     check_env
-    job="$(rssh "$(remote_env) sbatch --parsable $script" | tr -d '[:space:]')"
+    pick_account
+    job="$(rssh "$(remote_env) sbatch --parsable --account=$(printf %q "$CARC_ACCOUNT") $script" | tr -d '[:space:]')"
     job="${job%%;*}"
     echo "=== submitted $script as job $job ==="
     echo "$job" > "$REPO/results/.last_job"
@@ -125,11 +161,13 @@ submit() {
 }
 
 case "$MODE" in
-    setup)
-        push
-        echo "=== creating the conda env on the login node (installs only, no GPU work) ==="
-        rssh "$(remote_env) bash carc/env_setup.sh"
+    all)
+        push; PUSHED=1
+        env_exists || setup_env
+        submit carc/jobs/full_bench.sh
+        figures "results/full_${JOB}.csv"
         ;;
+    setup)     push; setup_env ;;
     full)      submit carc/jobs/full_bench.sh;     figures "results/full_${JOB}.csv" ;;
     early)     submit carc/jobs/early_bench.sh;    figures "results/early_${JOB}.csv" ;;
     inspect)   submit carc/jobs/triton_inspect.sh ;;
@@ -142,5 +180,5 @@ case "$MODE" in
         done
         ;;
     status)    rssh "squeue -u $CARC_USER" ;;
-    *)         echo "unknown mode '$MODE' (setup|full|early|inspect|gpu_check|pull|status)"; exit 2 ;;
+    *)         echo "unknown mode '$MODE' (all|setup|full|early|inspect|gpu_check|pull|status)"; exit 2 ;;
 esac

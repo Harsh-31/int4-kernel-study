@@ -12,12 +12,17 @@ reuses a single SSH connection for every step.
 
 ```bash
 export CARC_USER=<your NetID>
-carc/run_on_carc.sh setup      # once: create the conda env on the login node (no GPU)
+carc/run_on_carc.sh all        # push to /scratch1/<NetID>, create the env if missing, run the full sweep
+carc/run_on_carc.sh setup      # only create/update the conda env on the login node (no GPU)
 carc/run_on_carc.sh early      # quick check: early sweep on an A100 (~30 min)
 carc/run_on_carc.sh full       # final numbers: full sweep on an A100 (up to 4 h)
 carc/run_on_carc.sh pull       # pull results again (e.g. after NO_WAIT=1 or Ctrl-C)
 carc/run_on_carc.sh status     # your jobs in the queue
 ```
+
+Code goes to `/scratch1/<NetID>/int4-kernel-study`, the conda environment to
+`/scratch1/<NetID>/int4-env`. Jobs are charged to your first Slurm account containing
+`molisch` (set `CARC_ACCOUNT=<account>` or `CARC_ACCOUNT_MATCH=<text>` to change that).
 
 Every benchmark job runs the GPU tests first and stops if any fail. Results land in
 `results/`:
