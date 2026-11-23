@@ -13,7 +13,7 @@ reuses a single SSH connection for every step.
 ```bash
 export CARC_USER=<your NetID>
 carc/run_on_carc.sh all        # push to /scratch1/<NetID>, create the env if missing, run the full sweep
-carc/run_on_carc.sh setup      # only create/update the conda env on the login node (no GPU)
+carc/run_on_carc.sh setup      # only create/update the conda env (CPU Slurm job, no GPU)
 carc/run_on_carc.sh early      # quick check: early sweep on an A100 (~30 min)
 carc/run_on_carc.sh full       # final numbers: full sweep on an A100 (up to 4 h)
 carc/run_on_carc.sh pull       # pull results again (e.g. after NO_WAIT=1 or Ctrl-C)

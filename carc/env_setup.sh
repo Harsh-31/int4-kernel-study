@@ -3,7 +3,10 @@
 #
 # Two ways to use this file (both from the repo root):
 #
-#   bash carc/env_setup.sh      # CREATE the environment and install packages (once)
+#   bash carc/env_setup.sh      # CREATE the environment and install packages (once).
+#                               # On CARC run this inside carc/jobs/setup_env.sh (a CPU
+#                               # job): llguidance compiles from Rust source there, and
+#                               # the login node's thread limit crashes that compile.
 #   source carc/env_setup.sh    # LOAD modules and ACTIVATE the environment
 #                               # (what the Slurm jobs in carc/jobs/ do)
 #
@@ -229,6 +232,9 @@ set -eo pipefail
 export TMPDIR="${INT4_TMPDIR:-/scratch1/${USER}/tmp}"
 mkdir -p "$TMPDIR"
 export PIP_RETRIES=10 PIP_TIMEOUT=120
+# Prefer an older prebuilt wheel over compiling from source when both satisfy
+# the requirements (fewer, faster, more reliable installs).
+export PIP_PREFER_BINARY=1
 
 pip_install() {
     # A few attempts: on a busy login node a big download can still drop.

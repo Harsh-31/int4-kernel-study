@@ -4,7 +4,7 @@
 #
 #   CARC_USER=<netid> carc/run_on_carc.sh all         # everything: push, create the env if missing,
 #                                                     # submit the full sweep, wait, pull, plot
-#   CARC_USER=<netid> carc/run_on_carc.sh setup       # only create/update the conda env (login node, no GPU)
+#   CARC_USER=<netid> carc/run_on_carc.sh setup       # only create/update the conda env (CPU Slurm job, no GPU)
 #   CARC_USER=<netid> carc/run_on_carc.sh full        # full sweep on an A100 (tests + benchmark + tables)
 #   CARC_USER=<netid> carc/run_on_carc.sh early       # early sweep (quick check, ~30 min)
 #   CARC_USER=<netid> carc/run_on_carc.sh inspect     # Triton register/spill + tile sweep
@@ -28,8 +28,8 @@
 # shared connection (ssh ControlMaster) and reuses it for every step, so you
 # approve Duo once per run.
 #
-# Nothing GPU-related runs on the login node: `setup` only installs packages
-# (allowed there, see carc/env_setup.sh), everything else goes through sbatch.
+# Nothing heavy runs on the login node: the env is built in a CPU Slurm job
+# (carc/jobs/setup_env.sh) and every benchmark goes through sbatch.
 
 set -eo pipefail
 
@@ -99,15 +99,30 @@ env_exists() {
 check_env() {
     if ! env_exists; then
         echo "ERROR: no complete conda environment at $INT4_ENV_PREFIX on CARC."
-        echo "Create it once (takes ~20 min, login node, no GPU):  CARC_USER=$CARC_USER $0 setup"
+        echo "Create it once (CPU Slurm job, ~20-40 min):          CARC_USER=$CARC_USER $0 setup"
         echo "or run everything at once:                          CARC_USER=$CARC_USER $0 all"
         exit 1
     fi
 }
 
 setup_env() {
-    echo "=== creating the conda env at $INT4_ENV_PREFIX (login node; installs only, no GPU work; ~20 min) ==="
-    rssh "$(remote_env) bash carc/env_setup.sh"
+    # Built in a Slurm CPU job (carc/jobs/setup_env.sh), NOT on the login node:
+    # one dependency (llguidance) must be compiled from Rust source on CARC,
+    # and the login node's per-user thread limit crashes that compile.
+    pick_account
+    echo "=== building the conda env at $INT4_ENV_PREFIX in a CPU job (~20-40 min plus queue) ==="
+    local job
+    job="$(rssh "$(remote_env) sbatch --parsable --account=$(printf %q "$CARC_ACCOUNT") carc/jobs/setup_env.sh" | tr -d '[:space:]')"
+    job="${job%%;*}"
+    echo "=== submitted carc/jobs/setup_env.sh as job $job ==="
+    wait_for "$job"
+    pull
+    if ! env_exists; then
+        echo "ERROR: environment setup did not finish. Last lines of results/setup_env_${job}.log:"
+        tail -n 40 "$REPO/results/setup_env_${job}.log" 2>/dev/null || true
+        exit 1
+    fi
+    echo "=== environment ready ==="
 }
 
 pick_account() {
