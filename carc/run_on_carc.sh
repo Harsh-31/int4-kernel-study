@@ -7,6 +7,7 @@
 #   CARC_USER=<netid> carc/run_on_carc.sh setup       # only create/update the conda env (CPU Slurm job, no GPU)
 #   CARC_USER=<netid> carc/run_on_carc.sh full        # full sweep on an A100 (tests + benchmark + tables)
 #   CARC_USER=<netid> carc/run_on_carc.sh early       # early sweep (quick check, ~30 min)
+#   CARC_USER=<netid> carc/run_on_carc.sh tests       # GPU correctness tests only, A40 debug queue
 #   CARC_USER=<netid> carc/run_on_carc.sh inspect     # Triton register/spill + tile sweep
 #   CARC_USER=<netid> carc/run_on_carc.sh gpu_check   # 1-minute A40 sanity check
 #   CARC_USER=<netid> carc/run_on_carc.sh pull        # just pull results/ back (+ figures)
@@ -22,6 +23,7 @@
 #                    Default: your first account whose name contains $CARC_ACCOUNT_MATCH
 #   CARC_ACCOUNT_MATCH  (default: molisch), found with sacctmgr on the login node
 #   INT4_IMPLS       subset of implementations, passed to the job
+#   INT4_TESTS       subset of test files for `tests` mode, passed to the job
 #   NO_WAIT=1        submit and return; run `... pull` later
 #
 # CARC asks for Duo two-factor on every new SSH login. This script opens ONE
@@ -59,6 +61,7 @@ remote_env() {
     local s="cd $(printf %q "$CARC_DIR") &&"
     s+=" export INT4_ENV_PREFIX=$(printf %q "$INT4_ENV_PREFIX") &&"
     [[ -n "${INT4_IMPLS:-}" ]] && s+=" export INT4_IMPLS=$(printf %q "$INT4_IMPLS") &&"
+    [[ -n "${INT4_TESTS:-}" ]] && s+=" export INT4_TESTS=$(printf %q "$INT4_TESTS") &&"
     printf '%s' "$s"
 }
 
@@ -187,6 +190,7 @@ case "$MODE" in
     setup)     push; setup_env ;;
     full)      submit carc/jobs/full_bench.sh;     figures "results/full_${JOB}.csv" ;;
     early)     submit carc/jobs/early_bench.sh;    figures "results/early_${JOB}.csv" ;;
+    tests)     submit carc/jobs/gpu_tests.sh ;;
     inspect)   submit carc/jobs/triton_inspect.sh ;;
     gpu_check) submit carc/jobs/gpu_check.sh ;;
     pull)
@@ -197,5 +201,5 @@ case "$MODE" in
         done
         ;;
     status)    rssh "squeue -u $CARC_USER" ;;
-    *)         echo "unknown mode '$MODE' (all|setup|full|early|inspect|gpu_check|pull|status)"; exit 2 ;;
+    *)         echo "unknown mode '$MODE' (all|setup|full|early|tests|inspect|gpu_check|pull|status)"; exit 2 ;;
 esac
