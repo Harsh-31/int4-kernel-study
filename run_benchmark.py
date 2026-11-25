@@ -44,12 +44,13 @@ from common.quantize import random_activations, random_quantized_weights
 
 
 def benchmark(impls: dict, sweep: str = "full", scheme: str | None = None,
-              out_csv: Path | None = None) -> Path:
+              out_csv: Path | None = None, only_group_sizes: list[int] | None = None) -> Path:
     """Benchmark every implementation on every (group size, layer, batch size).
 
     `impls` maps a name to an object with prepare()/run(); put the baselines
     (cublas, cublas_bf16) first so speedups can be computed. `sweep` is "full"
-    or "early".
+    or "early". `only_group_sizes` runs a subset of that sweep's group sizes
+    (to split the full sweep into shorter Slurm jobs).
     Returns the CSV path.
     """
     if not torch.cuda.is_available():
@@ -73,7 +74,7 @@ def benchmark(impls: dict, sweep: str = "full", scheme: str | None = None,
     # inference_mode: no autograd bookkeeping, which would add CPU overhead
     # and memory to every run() call.
     with torch.inference_mode():
-        for G in group_sizes(sweep):
+        for G in [g for g in group_sizes(sweep) if not only_group_sizes or g in only_group_sizes]:
             for layer, shape in cfg["layers"].items():
                 K, N = shape["K"], shape["N"]
                 qw = random_quantized_weights(K, N, G, scheme, device="cuda")
@@ -147,7 +148,17 @@ def main() -> None:
                              f"except the excluded {sorted(EXCLUDED_IMPLS)})")
     parser.add_argument("--out", type=Path, default=None,
                         help="CSV path (default: results/<gpu>_<time>.csv)")
+    parser.add_argument("--group-sizes", type=int, nargs="+", default=None,
+                        help="run only these group sizes; each must be in the sweep's "
+                             "group_sizes in config/workloads.yaml")
     args = parser.parse_args()
+
+    sweep = "early" if args.early else "full"
+    if args.group_sizes:
+        bad = sorted(set(args.group_sizes) - set(group_sizes(sweep)))
+        if bad:
+            parser.error(f"--group-sizes {bad} not in the {sweep} sweep {group_sizes(sweep)} "
+                         "(config/workloads.yaml)")
 
     # Excluded implementations (common.harness.EXCLUDED_IMPLS) are never in the
     # default list, and naming one explicitly is an error, not a silent skip.
@@ -166,8 +177,8 @@ def main() -> None:
         if base not in impls:
             print(f"[bench] note: {base} not selected, {col} will be empty")
 
-    out = benchmark(impls, sweep="early" if args.early else "full",
-                    scheme=args.scheme, out_csv=args.out)
+    out = benchmark(impls, sweep=sweep, scheme=args.scheme, out_csv=args.out,
+                    only_group_sizes=args.group_sizes)
     print(f"[bench] done: {out}")
 
 

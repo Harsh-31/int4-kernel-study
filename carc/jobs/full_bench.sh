@@ -9,6 +9,16 @@
 #   sbatch carc/jobs/full_bench.sh
 #   INT4_IMPLS="cublas cublas_bf16 marlin" sbatch carc/jobs/full_bench.sh   # subset
 #
+# Split into shorter jobs (shorter jobs start sooner: Slurm backfills them into
+# gaps), one group size each; carc/run_on_carc.sh split does this:
+#
+#   INT4_GROUP_SIZES=32 INT4_SKIP_TESTS=1 sbatch --time=01:15:00 carc/jobs/full_bench.sh
+#
+# Every split job runs cublas/cublas_bf16 too, so each speedup is measured on the
+# same GPU as the kernel it describes. INT4_SKIP_TESTS=1 skips pytest (run it once
+# with carc/jobs/gpu_tests.sh); every measured case is still checked for
+# correctness by the benchmark itself.
+#
 # Keep cublas and cublas_bf16 in INT4_IMPLS: the speedup columns are computed
 # against them.
 #
@@ -53,14 +63,20 @@ echo "=== nvidia-smi ==="
 nvidia-smi
 
 echo
-echo "=== tests (GPU tests run here; they are skipped on machines without a GPU) ==="
-python -m pytest tests -v -rs
+if [[ -n "${INT4_SKIP_TESTS:-}" ]]; then
+    echo "=== tests skipped (INT4_SKIP_TESTS set) ==="
+else
+    echo "=== tests (GPU tests run here; they are skipped on machines without a GPU) ==="
+    python -m pytest tests -v -rs
+fi
 
 echo
 read -r -a IMPLS <<< "${INT4_IMPLS:-cublas cublas_bf16 marlin torchao triton_kernel triton_kernel_v2 triton_kernel_v2_tuned cuda_kernel}"
 CSV="results/full_${SLURM_JOB_ID}.csv"
-echo "=== full benchmark: ${IMPLS[*]} -> $CSV ==="
-python run_benchmark.py --impls "${IMPLS[@]}" --out "$CSV"
+GS=()
+[[ -n "${INT4_GROUP_SIZES:-}" ]] && GS=(--group-sizes ${INT4_GROUP_SIZES})
+echo "=== full benchmark: ${IMPLS[*]} ${GS[*]} -> $CSV ==="
+python run_benchmark.py --impls "${IMPLS[@]}" "${GS[@]}" --out "$CSV"
 
 echo
 echo "=== report tables ==="

@@ -6,6 +6,8 @@
 #                                                     # submit the full sweep, wait, pull, plot
 #   CARC_USER=<netid> carc/run_on_carc.sh setup       # only create/update the conda env (CPU Slurm job, no GPU)
 #   CARC_USER=<netid> carc/run_on_carc.sh full        # full sweep on an A100 (tests + benchmark + tables)
+#   CARC_USER=<netid> carc/run_on_carc.sh split       # same sweep as 3 shorter A100 jobs, one per group size
+#                                                     # (shorter jobs get scheduled sooner)
 #   CARC_USER=<netid> carc/run_on_carc.sh early       # early sweep (quick check, ~30 min)
 #   CARC_USER=<netid> carc/run_on_carc.sh tests       # GPU correctness tests only, A40 debug queue
 #   CARC_USER=<netid> carc/run_on_carc.sh inspect     # Triton register/spill + tile sweep
@@ -25,6 +27,7 @@
 #   INT4_IMPLS       subset of implementations, passed to the job
 #   INT4_TESTS       subset of test files for `tests` mode, passed to the job
 #   NO_WAIT=1        submit and return; run `... pull` later
+#   SPLIT_TIME       time limit of each split job (default 01:15:00)
 #
 # CARC asks for Duo two-factor on every new SSH login. This script opens ONE
 # shared connection (ssh ControlMaster) and reuses it for every step, so you
@@ -62,6 +65,8 @@ remote_env() {
     s+=" export INT4_ENV_PREFIX=$(printf %q "$INT4_ENV_PREFIX") &&"
     [[ -n "${INT4_IMPLS:-}" ]] && s+=" export INT4_IMPLS=$(printf %q "$INT4_IMPLS") &&"
     [[ -n "${INT4_TESTS:-}" ]] && s+=" export INT4_TESTS=$(printf %q "$INT4_TESTS") &&"
+    [[ -n "${INT4_GROUP_SIZES:-}" ]] && s+=" export INT4_GROUP_SIZES=$(printf %q "$INT4_GROUP_SIZES") &&"
+    [[ -n "${INT4_SKIP_TESTS:-}" ]] && s+=" export INT4_SKIP_TESTS=1 &&"
     printf '%s' "$s"
 }
 
@@ -180,6 +185,44 @@ submit() {
     JOB="$job"
 }
 
+split_jobs() {
+    # The full sweep as one A100 job per group size (group sizes read from the
+    # config). Each job also runs the cuBLAS baselines, so every speedup is
+    # measured on the same GPU. Tests are skipped (run `tests` mode first);
+    # the benchmark still checks every case for correctness.
+    local gs job jobs=()
+    gs="$(python3 -c "import yaml; print(*yaml.safe_load(open('config/workloads.yaml'))['group_sizes']['full'])")"
+    push
+    check_env
+    pick_account
+    for G in $gs; do
+        job="$(rssh "$(INT4_GROUP_SIZES=$G INT4_SKIP_TESTS=1 remote_env) sbatch --parsable --account=$(printf %q "$CARC_ACCOUNT") --time=${SPLIT_TIME:-01:15:00} --job-name=int4-G$G carc/jobs/full_bench.sh" | tr -d '[:space:]')"
+        job="${job%%;*}"
+        echo "=== group size $G: job $job ==="
+        jobs+=("$job")
+    done
+    printf '%s\n' "${jobs[@]}" > "$REPO/results/.split_jobs"
+    [[ -n "${NO_WAIT:-}" ]] && { echo "NO_WAIT set; later: CARC_USER=$CARC_USER $0 pull"; exit 0; }
+    for job in "${jobs[@]}"; do wait_for "$job"; done
+    pull
+    split_figures
+}
+
+split_figures() {
+    # One report from all split CSVs together (results/report_split_<first job>/).
+    local csvs=() job
+    [[ -f "$REPO/results/.split_jobs" ]] || return 0
+    while read -r job; do
+        [[ -f "results/full_${job}.csv" ]] && csvs+=("results/full_${job}.csv")
+    done < "$REPO/results/.split_jobs"
+    [[ ${#csvs[@]} -gt 0 ]] || { echo "[run] no split CSVs yet"; return 0; }
+    if python3 -c "import yaml, matplotlib" 2>/dev/null; then
+        python3 -m analysis.report "${csvs[@]}" --out "results/report_split_$(head -1 "$REPO/results/.split_jobs")"
+    else
+        echo "[run] python3 needs pyyaml + matplotlib for figures: python3 -m pip install pyyaml matplotlib"
+    fi
+}
+
 case "$MODE" in
     all)
         push; PUSHED=1
@@ -189,6 +232,7 @@ case "$MODE" in
         ;;
     setup)     push; setup_env ;;
     full)      submit carc/jobs/full_bench.sh;     figures "results/full_${JOB}.csv" ;;
+    split)     split_jobs ;;
     early)     submit carc/jobs/early_bench.sh;    figures "results/early_${JOB}.csv" ;;
     tests)     submit carc/jobs/gpu_tests.sh ;;
     inspect)   submit carc/jobs/triton_inspect.sh ;;
@@ -199,7 +243,8 @@ case "$MODE" in
         for csv in "results/full_${job}.csv" "results/early_${job}.csv"; do
             [[ -n "$job" && -f "$csv" ]] && figures "$csv"
         done
+        split_figures
         ;;
     status)    rssh "squeue -u $CARC_USER" ;;
-    *)         echo "unknown mode '$MODE' (all|setup|full|early|tests|inspect|gpu_check|pull|status)"; exit 2 ;;
+    *)         echo "unknown mode '$MODE' (all|setup|full|split|early|tests|inspect|gpu_check|pull|status)"; exit 2 ;;
 esac

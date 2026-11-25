@@ -16,6 +16,8 @@ carc/run_on_carc.sh all        # push to /scratch1/<NetID>, create the env if mi
 carc/run_on_carc.sh setup      # only create/update the conda env (CPU Slurm job, no GPU)
 carc/run_on_carc.sh early      # quick check: early sweep on an A100 (~30 min)
 carc/run_on_carc.sh full       # final numbers: full sweep on an A100 (up to 4 h)
+carc/run_on_carc.sh split      # same sweep as 3 shorter A100 jobs (one per group size): queue sooner
+carc/run_on_carc.sh tests      # GPU correctness tests only, on an A40 (debug queue, minutes)
 carc/run_on_carc.sh pull       # pull results again (e.g. after NO_WAIT=1 or Ctrl-C)
 carc/run_on_carc.sh status     # your jobs in the queue
 ```
