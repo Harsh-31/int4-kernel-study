@@ -46,3 +46,13 @@ profiling:
 
 # Fixed seed for random FP16 weights/activations used in speed tests.
 seed: 1234
+
+# Real Llama-3-8B weights, for QUALITY checks only (never for speed tests):
+#   analysis/real_weight_error.py  error of 4-bit vs original weights (part A, CPU)
+#   run_real_weight_check.py       every kernel on real weights (part B, GPU)
+# Needs Meta's license accepted on Hugging Face and `huggingface-cli login`.
+# Only the safetensors file(s) holding these layers are downloaded.
+real_weights:
+  model: meta-llama/Meta-Llama-3-8B
+  layers: [0, 4]   # decoder layer indices (Llama-3-8B has 32: 0..31)
+  M: 16            # activation rows for the output error in part A
