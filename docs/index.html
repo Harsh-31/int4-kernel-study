@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INT4 Kernel Study</title>
+  <meta name="description" content="A single-GPU study of 4-bit weight-only matrix-multiply kernels for LLM decoding on an NVIDIA A100: Marlin, TorchAO, cuBLAS and our own Triton and CUDA kernels.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ================================================================ header -->
+<header class="hero">
+  <div class="wrap">
+    <h1>Making LLMs Generate Text Faster with 4-bit Weights</h1>
+    <p class="subtitle">A study of INT4 weight-only matrix-multiply kernels on an NVIDIA A100 GPU</p>
+    <p class="authors">Harsh Sharma &nbsp;·&nbsp; Soorya Narayanan Venkat Ramanujam &nbsp;·&nbsp; Surendira Balaji Natarajan</p>
+    <p class="affil">University of Southern California &nbsp;·&nbsp; EE 451 Parallel and Distributed Computing</p>
+    <p class="instructor">Course Instructor: Prof. Viktor K. Prasanna</p>
+
+    <div class="buttons">
+      <a class="btn" href="https://github.com/Harsh-31/int4-kernel-study/tree/main">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        Code
+      </a>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <div class="wrap">
+    <a href="#overview">Overview</a>
+    <a href="#problem">Problem</a>
+    <a href="#kernels">Kernels</a>
+    <a href="#method">Method</a>
+    <a href="#results">Results</a>
+    <a href="#analysis">Analysis</a>
+    <a href="#lessons">Lessons</a>
+    <a href="#reproduce">Reproduce</a>
+    <a href="#cite">Cite</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ================================================================ overview -->
+<section id="overview">
+  <h2>Overview</h2>
+  <div class="tldr">
+    <strong>TL;DR.</strong> When an LLM generates text one token at a time, the GPU spends
+    most of its time <em>reading weights from memory</em>, not computing. Storing weights in
+    4 bits instead of 16 cuts that reading by about 4×. We measured how much of that gain real
+    kernels deliver on an A100. We compared two existing 4-bit kernels (Marlin, TorchAO) and
+    our own Triton and CUDA kernels against 16-bit cuBLAS, on the exact layer shapes of
+    Llama-3-8B, and explained the results with bandwidth and roofline analysis.
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="num">3.1×</div><div class="lbl">best 4-bit speedup over cuBLAS<br>(Marlin, 1 token)</div></div>
+    <div class="stat"><div class="num">2.2×</div><div class="lbl">best speedup of our CUDA kernel<br>(1 token)</div></div>
+    <div class="stat"><div class="num">2.8×</div><div class="lbl">gain from split-K in our<br>Triton kernel</div></div>
+    <div class="stat"><div class="num">864</div><div class="lbl">measurements, every one<br>checked for correctness</div></div>
+  </div>
+</section>
+
+<!-- ================================================================ problem -->
+<section id="problem">
+  <h2>The problem: reading the weights is slow</h2>
+  <div class="grid2">
+    <div>
+      <p>An LLM writes its answer <strong>one token at a time</strong>, and every token passes
+      through every layer. Each layer is mainly one matrix multiplication: a few rows of
+      activations times a large weight matrix.</p>
+      <p>Llama-3-8B has <strong>16 GB</strong> of 16-bit weights, and they are read again for
+      every token. At the A100's measured memory speed of <strong>1.67 TB/s</strong>, that takes
+      about <strong>10 ms per token</strong> just for reading. The arithmetic is tiny in
+      comparison, so the GPU mostly waits for memory.</p>
+      <p>INT4 stores each weight in 4 bits plus a shared scale per group of weights:
+      about <strong>4× less to read</strong>.</p>
+    </div>
+    <div class="card">
+      <h3>Size of the weights (Llama-3-8B)</h3>
+      <div class="bars">
+        <div class="bar-row"><span>16-bit (FP16)</span><div class="bar fp16">16 GB</div></div>
+        <div class="bar-row"><span>4-bit (INT4)</span><div class="bar int4">≈ 4 GB</div></div>
+      </div>
+      <p class="small muted" style="margin-top:12px">Like carrying a recipe book up from the
+      basement for every dish: a lighter book means faster cooking.</p>
+    </div>
+  </div>
+
+  <h3>Hypothesis</h3>
+  <p class="lead">If a parallel kernel reads 4× fewer bytes and keeps all 108 SMs of the A100
+  busy, it will be up to ~4× faster than cuBLAS for one token at a time. As more tokens are
+  processed together, each weight is reused, arithmetic becomes the limit, and the gain
+  should shrink.</p>
+
+  <h3>Why this is a parallel-computing problem</h3>
+  <ul class="clean">
+    <li><strong>Memory-limited:</strong> success is measured by how close a kernel gets to the
+      GPU's peak memory bandwidth, and reaching it needs all 108 SMs reading at once.</li>
+    <li><strong>Small jobs:</strong> for one token, a small layer may not create enough
+      independent work for 108 SMs.</li>
+    <li><strong>Unpacking cost:</strong> the 4-bit values must be turned back into numbers
+      inside each thread, without slowing the reading down.</li>
+    <li><strong>Fair measurement:</strong> caching and warm-up can easily fool the timer
+      (we found a 1.65× error, see <a href="#lessons">Lessons</a>).</li>
+  </ul>
+</section>
+
+<!-- ================================================================ kernels -->
+<section id="kernels">
+  <h2>What we compare</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Kernel</th><th>Made by</th><th>Weights</th><th>Tensor cores</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>cuBLAS FP16</td><td>NVIDIA</td><td>16-bit</td><td>yes</td><td>The baseline: no compression</td></tr>
+        <tr><td>Marlin</td><td>Research (PPoPP 2025), used in vLLM</td><td>4-bit</td><td>yes</td><td>Called through vLLM 0.21.0's ops</td></tr>
+        <tr><td>TorchAO</td><td>PyTorch team</td><td>4-bit</td><td>yes</td><td>BF16 kernel (tinygemm), timed as kernel only*</td></tr>
+        <tr class="ours"><td>Our Triton kernel</td><td>Us</td><td>4-bit</td><td>yes</td><td>3 versions: v1, v2 (+ split-K), v2 tuned</td></tr>
+        <tr class="ours"><td>Our CUDA kernel</td><td>Us</td><td>4-bit</td><td>no</td><td>Warp-per-column decode kernel</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">* TorchAO's normal API also casts FP16 activations to BF16 and back; those casts
+  are excluded from its timing, the same way Marlin's op is called directly.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Our CUDA kernel: one warp per output column</h3>
+      <p class="small muted" style="margin-bottom:4px">One column of weights, stored together in memory:</p>
+      <div class="warp" aria-hidden="true">
+        <span>T0</span><span>T1</span><span>T2</span><span>…</span><span>T31</span><span class="next">T0</span><span class="next">T1</span><span class="next">…</span>
+      </div>
+      <p class="small muted">T0–T31 are the 32 threads of one warp; each box is 16 bytes = 32 weights.</p>
+      <ol class="small" style="padding-left:20px">
+        <li>All 32 threads read side by side: one 512-byte coalesced read.</li>
+        <li>Each thread unpacks its 4-bit weights and multiplies (FP32 accumulation).</li>
+        <li>The 32 partial sums are combined with warp shuffles → one output.</li>
+      </ol>
+      <p class="small">8 warps per block gives at least 512 blocks, enough for all 108 SMs.
+      It uses ordinary CUDA cores, not tensor cores.</p>
+    </div>
+    <div class="card">
+      <h3>Our Triton kernel: keeping every SM busy</h3>
+      <p class="small muted" style="margin-bottom:2px">v1 on attn_out: 64 pieces of work for 108 SMs</p>
+      <div class="sm-grid" id="sm-v1" aria-label="64 of 108 SMs busy"></div>
+      <p class="small muted" style="margin:10px 0 2px">v2 + split-K: the long inner loop is split too</p>
+      <div class="sm-grid" id="sm-v2" aria-label="all 108 SMs busy"></div>
+      <div class="table-wrap">
+        <table class="small">
+          <thead><tr><th>Version</th><th>What changed</th><th class="num">attn_out, 1 token</th></tr></thead>
+          <tbody>
+            <tr><td>v1</td><td>Basic tiled kernel</td><td class="num">87 µs</td></tr>
+            <tr><td>v2</td><td>+ split-K: all SMs busy</td><td class="num good">31 µs (2.8×)</td></tr>
+            <tr><td>v2 tuned</td><td>+ tile sizes from an A100 sweep</td><td class="num">30 µs</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ method -->
+<section id="method">
+  <h2>How we measured</h2>
+  <div class="grid2">
+    <div>
+      <h3>Workloads</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Llama-3-8B layer</th><th class="num">Weight matrix (K × N)</th></tr></thead>
+          <tbody>
+            <tr><td>attn_qkv (q, k, v fused)</td><td class="num">4096 × 6144</td></tr>
+            <tr><td>attn_out</td><td class="num">4096 × 4096</td></tr>
+            <tr><td>mlp_up (gate + up fused)</td><td class="num">4096 × 28672</td></tr>
+            <tr><td>mlp_down</td><td class="num">14336 × 4096</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="clean small">
+        <li><strong>Batch sizes</strong> (tokens at once): 1, 2, 4, 8, 16, 32, 64, 128, 256</li>
+        <li><strong>Group sizes</strong> (weights per scale): 32, 64, 128</li>
+        <li><strong>Quantization:</strong> symmetric, w = (q − 8) · s, q ∈ 0..15</li>
+        <li><strong>Weights:</strong> random FP16 with a fixed seed (speed depends only on shapes)</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Fair timing</h3>
+      <ul class="clean small">
+        <li>One NVIDIA A100 80 GB GPU (USC CARC cluster), measured peak bandwidth 1668 GB/s.</li>
+        <li>One-time setup (repacking, compilation, autotuning, input casts) is never timed.</li>
+        <li>25 warm-up runs, then 100 timed runs with CUDA events; we report the median.</li>
+        <li>Before every run the 40 MB L2 cache is flushed by <em>reading</em> a 256 MB buffer, so
+          weights really come from memory.</li>
+      </ul>
+      <h3>Correctness first</h3>
+      <ul class="clean small">
+        <li>Every kernel is checked against an FP32 reference built from its own packed weights.</li>
+        <li>It passes if its error is at most 2× that of cuBLAS in the same precision (FP16 or BF16).</li>
+        <li>No speed number is reported for a failing kernel. 263 automated tests; all 864
+          measurements passed.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ results -->
+<section id="results">
+  <h2>Results</h2>
+
+  <h3>1. 4-bit wins for one token, less so for many</h3>
+  <p>Speedup over cuBLAS FP16 for every kernel, layer and batch size. Higher is faster; the grey
+  line is "same speed as cuBLAS", the dotted line is the best 4-bit could possibly do.</p>
+  <div class="tabs" role="tablist" data-figure="speedup">
+    <button class="tab" role="tab" data-g="128" aria-selected="true">Group size 128</button>
+    <button class="tab" role="tab" data-g="64" aria-selected="false">Group size 64</button>
+    <button class="tab" role="tab" data-g="32" aria-selected="false">Group size 32</button>
+  </div>
+  <figure>
+    <a class="frame" id="fig-speedup-link" href="assets/figures/speedup_G128.png" target="_blank" rel="noopener">
+      <img id="fig-speedup" src="assets/figures/speedup_G128.png" alt="Speedup over cuBLAS FP16 against batch size, one panel per layer, group size 128">
+    </a>
+    <figcaption>Click to open full size. With one token, Marlin reaches up to 3.1× and our CUDA
+    kernel 1.5–2.2×. As batch size grows every line eventually falls below 1; Marlin lasts the longest.</figcaption>
+  </figure>
+
+  <h3>2. One token at a time (the chat case)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Layer</th><th class="num">cuBLAS FP16</th><th class="num">Marlin</th><th class="num">TorchAO*</th><th class="num">Our CUDA</th><th class="num">Our Triton (v2 tuned)</th></tr></thead>
+      <tbody>
+        <tr><td>attn_qkv</td><td class="num">42.0</td><td class="num">18.4 (2.3×)</td><td class="num">19.5 (2.2×)</td><td class="num good">24.6 (1.7×)</td><td class="num">36.9 (1.1×)</td></tr>
+        <tr><td>attn_out</td><td class="num">26.6</td><td class="num">17.4 (1.5×)</td><td class="num">16.4 (1.6×)</td><td class="num good">17.4 (1.5×)</td><td class="num">29.7 (0.9×)</td></tr>
+        <tr><td>mlp_up</td><td class="num">157.7</td><td class="num">50.2 (3.1×)</td><td class="num">57.3 (2.8×)</td><td class="num good">70.7 (2.2×)</td><td class="num">137.2 (1.1×)</td></tr>
+        <tr><td>mlp_down</td><td class="num">84.0</td><td class="num">29.7 (2.8×)</td><td class="num">38.9 (2.2×)</td><td class="num good">43.0 (2.0×)</td><td class="num">68.6 (1.2×)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Latency in µs, lower is better; (×) = speedup over cuBLAS FP16. Group size 128.
+  * TorchAO timed as kernel only. Our CUDA kernel ties Marlin on attn_out and is 1.5–1.9× faster
+  than our Triton kernel.</p>
+
+  <h3>3. How many tokens before 4-bit stops winning?</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Kernel</th><th class="num">Speedup at 1 token</th><th>Still faster than cuBLAS up to</th><th>Tensor cores</th></tr></thead>
+      <tbody>
+        <tr><td>Marlin</td><td class="num">1.5–3.1×</td><td class="good">32–128 tokens</td><td>yes</td></tr>
+        <tr><td>TorchAO*</td><td class="num">1.6–2.8×</td><td>4–8 tokens</td><td>yes</td></tr>
+        <tr class="ours"><td>Our Triton (v2 tuned)</td><td class="num">0.9–1.2×</td><td>8 tokens (never on attn_out)</td><td>yes</td></tr>
+        <tr class="ours"><td>Our CUDA</td><td class="num">1.5–2.2×</td><td>1–2 tokens</td><td>no</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Range over the 4 layers, group size 128. Fewer bytes helps most when few tokens
+  are processed together, as predicted. For Marlin, larger layers keep the advantage longer.</p>
+
+  <h3>4. Why our CUDA kernel slows down with many tokens</h3>
+  <div class="grid2">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th class="num">Tokens at once</th><th class="num">Our CUDA (mlp_up)</th><th>vs cuBLAS</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><td class="num">71 µs</td><td class="good">2.2× faster</td></tr>
+          <tr><td class="num">2</td><td class="num">126 µs</td><td class="good">1.3× faster</td></tr>
+          <tr><td class="num">4</td><td class="num">237 µs</td><td class="bad">1.5× slower</td></tr>
+          <tr><td class="num">16</td><td class="num">869 µs</td><td class="bad">5× slower</td></tr>
+          <tr><td class="num">64</td><td class="num">3401 µs</td><td class="bad">20× slower</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <ul class="clean">
+        <li><strong>It re-reads the input for every column.</strong> With 64 tokens that is about
+          15 GB of repeated reads, against only 58 MB of weights.</li>
+        <li><strong>No tensor cores.</strong> cuBLAS and Marlin use them: about 16× more math
+          throughput than the ordinary FP32 cores our kernel uses.</li>
+        <li><em>Fix (future work):</em> reuse each input for many columns, then use tensor cores.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ analysis -->
+<section id="analysis">
+  <h2>Bandwidth and roofline analysis</h2>
+
+  <h3>How much of the memory speed each kernel uses</h3>
+  <div class="tabs" role="tablist" data-figure="pct_peak">
+    <button class="tab" role="tab" data-g="128" aria-selected="true">Group size 128</button>
+    <button class="tab" role="tab" data-g="64" aria-selected="false">Group size 64</button>
+    <button class="tab" role="tab" data-g="32" aria-selected="false">Group size 32</button>
+  </div>
+  <figure>
+    <a class="frame" id="fig-pct_peak-link" href="assets/figures/pct_peak_G128.png" target="_blank" rel="noopener">
+      <img id="fig-pct_peak" src="assets/figures/pct_peak_G128.png" alt="Achieved memory bandwidth as percent of measured peak, per layer and batch size">
+    </a>
+    <figcaption>cuBLAS uses about 70–90% of the memory speed up to 64 tokens. The 4-bit kernels use
+    less of it, but read about 4× fewer bytes, so they still finish first.</figcaption>
+  </figure>
+
+  <h3>Roofline</h3>
+  <div class="tabs" role="tablist" data-figure="roofline">
+    <button class="tab" role="tab" data-g="128" aria-selected="true">Group size 128</button>
+    <button class="tab" role="tab" data-g="64" aria-selected="false">Group size 64</button>
+    <button class="tab" role="tab" data-g="32" aria-selected="false">Group size 32</button>
+  </div>
+  <figure>
+    <a class="frame" id="fig-roofline-link" href="assets/figures/roofline_G128.png" target="_blank" rel="noopener">
+      <img id="fig-roofline" src="assets/figures/roofline_G128.png" alt="Roofline plot, one panel per kernel: achieved TFLOP/s against arithmetic intensity">
+    </a>
+    <figcaption>The rising line is the memory limit (1668 GB/s); the flat dashed lines are the math
+    limits (19.5 TFLOP/s for FP32 CUDA cores, 312 TFLOP/s for FP16 tensor cores). cuBLAS sits on the
+    memory limit, which shows the timing is sound. Marlin rises far above the CUDA-core limit thanks
+    to tensor cores. Our CUDA kernel stays flat below it.</figcaption>
+  </figure>
+
+  <h3>Effect of group size</h3>
+  <p>Smaller groups mean more scale numbers to read: the best possible speedup drops from about
+  3.9× (group size 128) to about 3.8× (64) and 3.5× (32). At one token, Marlin, TorchAO and our CUDA
+  kernel change by about 11% or less; our Triton kernel is affected the most (up to about 24%).
+  Marlin leads at every group size.</p>
+</section>
+
+<!-- ================================================================ lessons -->
+<section id="lessons">
+  <h2>Lessons learned</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Parallelism matters as much as bytes</h3>
+      <p class="small">Reading 4× fewer bytes only pays off if every SM is busy. Split-K alone made our
+      Triton kernel 2.8× faster on attn_out, where v1 left 44 of 108 SMs idle.</p>
+    </div>
+    <div class="card">
+      <h3>Decode kernels and batch kernels are different</h3>
+      <p class="small">Our CUDA kernel is as fast as Marlin for a single token on attn_out, but it
+      loses from 4 tokens on. Serving many users needs input reuse and tensor cores, which is what
+      Marlin is built around.</p>
+    </div>
+    <div class="card">
+      <h3>Measuring correctly is hard</h3>
+      <p class="small">Flushing the L2 cache by <em>writing</em> a buffer left dirty cache lines whose
+      write-back landed inside the timed region, inflating latencies by up to 1.65×. We now flush by
+      <em>reading</em>, and confirmed the fix with an A/B experiment.</p>
+    </div>
+    <div class="card">
+      <h3>Compare precision fairly</h3>
+      <p class="small">TorchAO computes in BF16, which has fewer significant bits than FP16. Each kernel
+      is therefore checked against cuBLAS in its own precision, which still catches real bugs
+      (wrong layout, wrong scales) without failing a correct BF16 kernel.</p>
+    </div>
+  </div>
+
+  <h3>Limitations and future work</h3>
+  <ul class="clean">
+    <li>A layer-level study on one GPU: we time individual matrix multiplies, not a full model's tokens per second.</li>
+    <li>Speed tests use random weights; an accuracy check on real Llama-3-8B weights is implemented and waiting for model access.</li>
+    <li>GPU performance counters are not available to users on our cluster, so Nsight Compute profiling was replaced by counter-free evidence (compiler register/spill counts, tile sweeps, roofline).</li>
+    <li>Next: a CUDA kernel with input reuse and tensor cores, and testing the kernels inside a real model server.</li>
+  </ul>
+</section>
+
+<!-- ================================================================ reproduce -->
+<section id="reproduce">
+  <h2>Reproduce</h2>
+  <p>Everything runs on the USC CARC cluster through Slurm job scripts; all shapes, batch sizes and
+  run counts come from <code>config/workloads.yaml</code>. See the
+  <a href="https://github.com/Harsh-31/int4-kernel-study/blob/main/README.md">README</a> for details.</p>
+<pre><code># 1. create the environment once (Python 3.11, PyTorch 2.11, Triton 3.6, vLLM 0.21, TorchAO 0.18, CUDA 13)
+bash carc/env_setup.sh
+
+# 2. run the tests and the full benchmark on an A100 (writes results/&lt;gpu&gt;_&lt;time&gt;.csv)
+sbatch carc/jobs/full_bench.sh
+
+# 3. make the figures and tables (CPU only)
+python -m analysis.plots results/&lt;file&gt;.csv</code></pre>
+</section>
+
+<!-- ================================================================ cite -->
+<section id="cite">
+  <h2>Cite</h2>
+<pre><code>@misc{int4kernelstudy2026,
+  title  = {Making LLMs Generate Text Faster with 4-bit Weights:
+            A Study of INT4 Weight-Only Matrix-Multiply Kernels on an NVIDIA A100},
+  author = {Sharma, Harsh and Venkat Ramanujam, Soorya Narayanan and Natarajan, Surendira Balaji},
+  year   = {2026},
+  note   = {EE 451 Parallel and Distributed Computing course project, University of Southern California},
+  url    = {https://github.com/Harsh-31/int4-kernel-study}
+}</code></pre>
+
+  <h3>Acknowledgments</h3>
+  <p class="small">Computation for this work was performed on the Discovery cluster of the University
+  of Southern California's Center for Advanced Research Computing (CARC). We build on Marlin (via vLLM),
+  TorchAO, Triton and PyTorch.</p>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    INT4 Kernel Study · EE 451 Parallel and Distributed Computing · University of Southern California
+  </div>
+</footer>
+
+<script>
+  // SM grids for the Triton diagram: 108 squares, v1 has only 64 busy.
+  function fillGrid(id, busy) {
+    var el = document.getElementById(id);
+    for (var i = 0; i < 108; i++) {
+      var s = document.createElement("span");
+      if (i >= busy) s.className = "idle";
+      el.appendChild(s);
+    }
+  }
+  fillGrid("sm-v1", 64);
+  fillGrid("sm-v2", 108);
+
+  // Group-size tabs: swap the figure (speedup / pct_peak / roofline) for the chosen group size.
+  document.querySelectorAll(".tabs").forEach(function (tabs) {
+    var kind = tabs.dataset.figure;
+    tabs.addEventListener("click", function (e) {
+      var btn = e.target.closest(".tab");
+      if (!btn) return;
+      tabs.querySelectorAll(".tab").forEach(function (t) {
+        t.setAttribute("aria-selected", t === btn ? "true" : "false");
+      });
+      var src = "assets/figures/" + kind + "_G" + btn.dataset.g + ".png";
+      var img = document.getElementById("fig-" + kind);
+      img.src = src;
+      img.alt = img.alt.replace(/group size \d+/i, "group size " + btn.dataset.g);
+      document.getElementById("fig-" + kind + "-link").href = src;
+    });
+  });
+</script>
+</body>
+</html>
