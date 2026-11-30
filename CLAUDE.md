@@ -19,6 +19,12 @@ Goal is a correct, well-explained study — NOT beating Marlin.
 ## Hardware
 - USC CARC Discovery cluster, Slurm scheduler.
 - Final numbers: NVIDIA A100-80GB (request with `--constraint=a100-80gb`).
+  The final dataset is the full benchmark from CARC job 14591907 (A100 80GB PCIe,
+  measured peak 1668 GB/s, 2026-11-29): `results/nvidia-a100-80gb-pcie_2026-11-29T114023+0000.csv`,
+  log `results/full_bench_14591907.log`, figures in
+  `analysis/figures/nvidia-a100-80gb-pcie_2026-11-29T114023+0000/`. Quote only these
+  numbers; the early run (`...2026-11-24T063936+0000.csv`, M = 1/16/64, G = 128) is a
+  smaller earlier run on the same kind of GPU.
 - Development: A40 (debug partition is OK).
 - NEVER run GPU work on the login node. All GPU runs go through Slurm job scripts in `carc/jobs/`.
 - GPU performance counters are blocked for normal users on CARC (`ERR_NVGPUCTRPERM`, job
@@ -34,6 +40,14 @@ Goal is a correct, well-explained study — NOT beating Marlin.
 - Batch sizes (M): 1, 2, 4, 8, 16, 32, 64, 128, 256 (early benchmark: 1, 16, 64)
 - Group sizes: 32, 64, 128 (early benchmark: 128)
 - Use random FP16 matrices with a fixed seed for speed tests. Real model weights only for quality checks.
+- Real-weight quality checks (config `real_weights:` in `config/workloads.yaml`; model
+  `meta-llama/Meta-Llama-3-8B`, gated: needs Meta's license accepted on Hugging Face):
+  - Part A, `python -m analysis.real_weight_error` (CPU): output error of x @ W_4bit vs
+    x @ W for real layer weights, every scheme and group size. Downloads only the needed
+    layers via `common/real_weights.py` into `models/` (git-ignored; never commit weights).
+  - Part B, `run_real_weight_check.py` (GPU, via a Slurm job): every kernel's correctness
+    on real weights. Never downloads; needs the cached layer files.
+  - Status (2026-11-29): code ready, not yet run (waiting for model access).
 - Quantization scheme: **symmetric** by default (`quant_scheme` in `config/workloads.yaml`):
   w = (q - 8) * s, q in 0..15, one FP16 scale per group. Asymmetric (integer zero points)
   remains available.
@@ -91,12 +105,16 @@ Goal is a correct, well-explained study — NOT beating Marlin.
 int4-kernel-study/
 ├── CLAUDE.md
 ├── README.md
+├── run_benchmark.py          # the benchmark: correctness check, then timing -> results/*.csv
+├── run_real_weight_check.py  # part B of the real-weight check (GPU)
 ├── config/
 │   └── workloads.yaml        # layer sizes, batch sizes, group sizes, runs, seed
 ├── common/
+│   ├── config.py             # loads config/workloads.yaml
 │   ├── harness.py            # timing: warm-up, L2 flush, CUDA events, median
 │   ├── correctness.py        # FP32 reference + error checks
-│   └── quantize.py           # random INT4 weights + scales/zeros
+│   ├── quantize.py           # random INT4 weights + scales/zeros
+│   └── real_weights.py       # real Llama-3-8B layer weights (quality checks only)
 ├── impls/
 │   ├── cublas/               # FP16 baseline (no quantization)
 │   ├── cublas_bf16/          # BF16 baseline (no quantization), for BF16 kernels
@@ -111,8 +129,12 @@ int4-kernel-study/
 │   ├── env_setup.sh          # conda environment + module loads
 │   └── jobs/                 # Slurm job scripts
 ├── tests/                    # correctness tests (pytest) for every implementation
-├── results/                  # raw CSVs (never edit by hand)
-└── analysis/                 # plots, roofline, tables for the report
+├── results/                  # raw CSVs and job logs (never edit by hand)
+├── analysis/                 # plots.py (figures + tables), real_weight_error.py,
+│   │                         # triton_inspect.py, flush_experiment.py, ncu tools
+│   └── figures/<csv name>/   # output of analysis/plots.py
+├── presentation/             # slide decks (final: INT4_Kernel_Study_v4.pptx)
+└── models/                   # cached real weights (git-ignored, never committed)
 ```
 
 ### Rules for this layout

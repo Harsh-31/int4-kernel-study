@@ -26,12 +26,12 @@ The model is split into four ~5 GB safetensors files. We read the model's
 index file to find which file(s) hold the requested layer, download only those
 (into the normal Hugging Face cache), and read only the needed tensors. The
 four matrices are then saved to models/llama3-8b_layer<L>.safetensors (~440 MB
-per layer). Later calls, and the Modal job, read that small file instead.
+per layer). Later calls, and the GPU job, read that small file instead.
 models/ and *.safetensors are in .gitignore: Meta's license does not allow
 redistributing the weights, so they must never be committed.
 
 The cache folder can be changed with the INT4_REAL_WEIGHTS_DIR environment
-variable (the Modal job points it at a Modal volume).
+variable (e.g. to point a GPU job at a copy of the cached files).
 """
 
 import json
@@ -94,7 +94,7 @@ def load_layer(layer_idx: int, download: bool = True) -> dict[str, torch.Tensor]
     """The four study matrices of decoder layer `layer_idx`, each [K, N] FP16 on the CPU.
 
     Reads the cached file if it exists; otherwise downloads (unless
-    download=False, as on the Modal GPU job, which must not download) and
+    download=False, as on the GPU job, which must not download) and
     writes the cache.
     """
     from safetensors.torch import load_file, save_file
