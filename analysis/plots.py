@@ -55,6 +55,9 @@ LABEL = {
     "triton_kernel_v2_tuned": "Triton v2 tuned", "cuda_kernel": "CUDA v1",
 }
 INK, MUTED, GRID = "#2b2b29", "#6b6a64", "#e4e3de"
+# Roofline background: memory-bound (left of the ridge) and compute-bound (right).
+MEM_SHADE, MEM_INK = "#dceaf8", "#1f5fa8"
+COMP_SHADE, COMP_INK = "#fde3cf", "#b04a17"
 
 # Peak math throughput from NVIDIA's A100 datasheet (dense, no sparsity).
 # Memory roof uses the MEASURED peak bandwidth from the CSV instead.
@@ -180,6 +183,21 @@ def plot_roofline(rows, G, path):
                              squeeze=False)
     for ax in axes.flat[len(impls):]:
         ax.set_visible(False)
+
+    # Ridge point: the arithmetic intensity where the memory roof meets the
+    # highest compute roof (FP16 tensor cores). Left of it a kernel cannot go
+    # faster than memory allows (memory-bound); right of it, than the math
+    # units allow (compute-bound). Shaded so the two regimes are visible.
+    top = max(t for _, t in roofs) if roofs else None
+    ridge = top * 1e3 / peak_gbs if top else None    # TFLOP/s / (GB/s) -> FLOP/byte
+    all_ai = []
+    for r in rows:
+        bits = 16 if r["impl"] in BASELINES else 4
+        all_ai.append(2 * r["M"] * r["N"] * r["K"]
+                      / bytes_moved(r["K"], r["N"], r["M"], G, bits, "symmetric"))
+    lo = 0.5
+    hi = max(2 * max(all_ai), 3 * ridge if ridge else 300)
+
     for ax, impl in zip(axes.flat, impls):
         color = STYLE.get(impl, (MUTED,))[0]
         style_axes(ax, LABEL[impl])
@@ -194,10 +212,18 @@ def plot_roofline(rows, G, path):
             ai = flops / bytes_moved(r["K"], r["N"], r["M"], G, bits, "symmetric")
             pts.append((ai, flops / (r["latency_us"] * 1e-6) / 1e12))
         xs = [p[0] for p in pts]
-        lo, hi = 0.5, 2 * max(max(xs), 300)
+        ax.set_xlim(lo, hi)
+        if ridge:
+            ax.axvspan(lo, ridge, color=MEM_SHADE, zorder=0, linewidth=0)
+            ax.axvspan(ridge, hi, color=COMP_SHADE, zorder=0, linewidth=0)
+            ax.axvline(ridge, color=MUTED, linewidth=0.8, linestyle=":", zorder=1)
+            ax.text(0.03, 0.97, "memory-bound", transform=ax.transAxes, ha="left", va="top",
+                    fontsize=7, color=MEM_INK, fontweight="bold")
+            ax.text(0.97, 0.03, f"compute-\nbound\n(>{ridge:.0f})", transform=ax.transAxes,
+                    ha="right", va="bottom", fontsize=7, color=COMP_INK, fontweight="bold")
         grid = [lo * (hi / lo) ** (i / 60) for i in range(61)]
-        top = max(t for _, t in roofs) if roofs else float("inf")
-        ax.plot(grid, [min(peak_gbs * x / 1e3, top) for x in grid], color=MUTED, linewidth=1.2)
+        ax.plot(grid, [min(peak_gbs * x / 1e3, top or float("inf")) for x in grid], color=MUTED,
+                linewidth=1.2)
         for name, t in roofs:
             ax.axhline(t, color=GRID if name.startswith("FP16") else MUTED, linewidth=0.8,
                        linestyle="--")
@@ -211,6 +237,23 @@ def plot_roofline(rows, G, path):
     for ax in axes[:, 0]:
         ax.set_ylabel("achieved TFLOP/s", color=MUTED, fontsize=8)
     roof_text = ", ".join(f"{n} {t:g}" for n, t in roofs)
+    # Use the first empty panel (if any) as a key for the shading and lines.
+    spare = list(axes.flat[len(impls):])
+    if ridge and spare:
+        from matplotlib.lines import Line2D
+        from matplotlib.patches import Patch
+        key = spare[0]
+        key.set_visible(True)
+        key.axis("off")
+        key.legend(handles=[
+            Patch(facecolor=MEM_SHADE, edgecolor=MEM_INK, label=f"memory-bound: AI < {ridge:.0f}"),
+            Patch(facecolor=COMP_SHADE, edgecolor=COMP_INK, label=f"compute-bound: AI > {ridge:.0f}"),
+            Line2D([], [], color=MUTED, linestyle=":", label=f"ridge point, {ridge:.0f} FLOP/byte"),
+            Line2D([], [], color=MUTED, linewidth=1.2, label=f"memory roof, {peak_gbs:.0f} GB/s"),
+            *[Line2D([], [], color=MUTED, linestyle="--", label=f"{n}, {t:g} TFLOP/s")
+              for n, t in roofs],
+        ], loc="center", frameon=False, fontsize=8, title="Background and lines",
+            title_fontsize=9, alignment="left")
     fig.suptitle(f"Roofline, G={G}: memory roof = measured {peak_gbs:.0f} GB/s"
                  + (f"; dashed = {roof_text} TFLOP/s" if roofs else ""),
                  color=INK, fontsize=10, x=0.01, ha="left")
