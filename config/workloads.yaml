@@ -9,6 +9,10 @@ layers:
   mlp_up:   { K: 4096,  N: 28672 }   # gate + up projections fused
   mlp_down: { K: 14336, N: 4096 }
 
+# Decoder blocks in Llama-3-8B, each with the four layers above. Used only to turn
+# per-layer latencies into a per-token estimate (analysis/story.py).
+decoder_blocks: 32
+
 # Batch sizes (M = number of tokens in the decode step).
 batch_sizes:
   full:  [1, 2, 4, 8, 16, 32, 64, 128, 256]
