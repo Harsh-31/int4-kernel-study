@@ -21,6 +21,7 @@ reporting caveat, which the table files repeat.
 """
 
 import csv
+import math
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -58,6 +59,7 @@ INK, MUTED, GRID = "#2b2b29", "#6b6a64", "#e4e3de"
 # Roofline background: memory-bound (left of the ridge) and compute-bound (right).
 MEM_SHADE, MEM_INK = "#dceaf8", "#1f5fa8"
 COMP_SHADE, COMP_INK = "#fde3cf", "#b04a17"
+RANK_RED = "#b3261e"   # rank badges on the roofline panels
 
 # Peak math throughput from NVIDIA's A100 datasheet (dense, no sparsity).
 # Memory roof uses the MEASURED peak bandwidth from the CSV instead.
@@ -177,6 +179,14 @@ def plot_roofline(rows, G, path):
     peak_gbs = next(r["bandwidth_gbs"] / r["pct_peak"] * 100 for r in rows if r["pct_peak"] > 0)
     roofs = next((v for k, v in COMPUTE_ROOFS_TFLOPS.items() if k in gpu), [])
     impls = ["cublas"] + [i for i in STYLE if any(r["impl"] == i for r in rows)]
+    # Rank the kernels by speed: geometric-mean speedup over cuBLAS FP16 across
+    # every layer and batch size at this group size (cuBLAS itself is 1.00x).
+    # Panels are drawn in rank order, best first.
+    score = {}
+    for impl in impls:
+        sp = [r["speedup_vs_fp16"] for r in rows if r["impl"] == impl and r["speedup_vs_fp16"]]
+        score[impl] = math.exp(sum(math.log(v) for v in sp) / len(sp)) if sp else 0.0
+    impls.sort(key=lambda i: -score[i])
     cols = 4
     nrows = -(-len(impls) // cols)
     fig, axes = plt.subplots(nrows, cols, figsize=(3.2 * cols, 3.0 * nrows), sharex=True, sharey=True,
@@ -200,7 +210,12 @@ def plot_roofline(rows, G, path):
 
     for ax, impl in zip(axes.flat, impls):
         color = STYLE.get(impl, (MUTED,))[0]
-        style_axes(ax, LABEL[impl])
+        rank = impls.index(impl) + 1
+        style_axes(ax, f"{LABEL[impl]}  ({score[impl]:.2f}\u00d7)")
+        ax.text(1.0, 1.035, f"RANK {rank}", transform=ax.transAxes, ha="right", va="bottom",
+                fontsize=8, fontweight="bold", color="white", zorder=5,
+                bbox=dict(boxstyle="round,pad=0.35,rounding_size=0.25", facecolor=RANK_RED,
+                          edgecolor="none"))
         ax.set_xscale("log")
         ax.set_yscale("log")
         pts = []
@@ -246,17 +261,20 @@ def plot_roofline(rows, G, path):
         key.set_visible(True)
         key.axis("off")
         key.legend(handles=[
-            Patch(facecolor=MEM_SHADE, edgecolor=MEM_INK, label=f"memory-bound: AI < {ridge:.0f}"),
-            Patch(facecolor=COMP_SHADE, edgecolor=COMP_INK, label=f"compute-bound: AI > {ridge:.0f}"),
+            Patch(facecolor=MEM_SHADE, edgecolor=MEM_INK, label=f"memory-bound: intensity < {ridge:.0f}"),
+            Patch(facecolor=COMP_SHADE, edgecolor=COMP_INK, label=f"compute-bound: intensity > {ridge:.0f}"),
             Line2D([], [], color=MUTED, linestyle=":", label=f"ridge point, {ridge:.0f} FLOP/byte"),
             Line2D([], [], color=MUTED, linewidth=1.2, label=f"memory roof, {peak_gbs:.0f} GB/s"),
-            *[Line2D([], [], color=MUTED, linestyle="--", label=f"{n}, {t:g} TFLOP/s")
+            *[Line2D([], [], color=GRID if n.startswith("FP16") else MUTED, linestyle="--",
+                     label=f"{n}, {t:g} TFLOP/s")
               for n, t in roofs],
         ], loc="center", frameon=False, fontsize=8, title="Background and lines",
             title_fontsize=9, alignment="left")
     fig.suptitle(f"Roofline, G={G}: memory roof = measured {peak_gbs:.0f} GB/s"
-                 + (f"; dashed = {roof_text} TFLOP/s" if roofs else ""),
-                 color=INK, fontsize=10, x=0.01, ha="left")
+                 + (f"; dashed = {roof_text} TFLOP/s" if roofs else "")
+                 + "\nPanels ranked best to worst by geometric-mean speedup over cuBLAS FP16"
+                   " (all layers and batch sizes), shown in brackets",
+                 color=INK, fontsize=10, x=0.01, ha="left", linespacing=1.5)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     fig.savefig(path, dpi=200)
     plt.close(fig)
