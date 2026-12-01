@@ -49,11 +49,13 @@ STYLE = {
     "triton_kernel_v2":       ("#eda100", "^", "--"),
     "triton_kernel_v2_tuned": ("#e87ba4", "D", "--"),
     "cuda_kernel":            ("#008300", "P", "--"),
+    "cuda_kernel_v2":         ("#6250d6", "X", "-"),
 }
 LABEL = {
     "cublas": "cuBLAS FP16", "cublas_bf16": "cuBLAS BF16", "marlin": "Marlin",
     "torchao": "TorchAO (BF16)*", "triton_kernel": "Triton v1", "triton_kernel_v2": "Triton v2",
     "triton_kernel_v2_tuned": "Triton v2 tuned", "cuda_kernel": "CUDA v1",
+    "cuda_kernel_v2": "CUDA v2",
 }
 INK, MUTED, GRID = "#2b2b29", "#6b6a64", "#e4e3de"
 # Roofline background: memory-bound (left of the ridge) and compute-bound (right).

@@ -57,18 +57,20 @@ BENCH_COLUMNS = {"impl", "layer", "M", "group_size", "latency_us", "speedup_vs_f
 # Fixed implementation order = fixed color + marker. Color follows the implementation,
 # never its rank, so every figure uses the same color for the same kernel.
 IMPL_ORDER = ["cublas", "cublas_bf16", "marlin", "torchao",
-              "triton_kernel", "triton_kernel_v2", "triton_kernel_v2_tuned", "cuda_kernel"]
+              "triton_kernel", "triton_kernel_v2", "triton_kernel_v2_tuned", "cuda_kernel",
+              "cuda_kernel_v2"]
 LABELS = {
     "cublas": "cuBLAS FP16", "cublas_bf16": "cuBLAS BF16", "marlin": "Marlin",
     "torchao": "TorchAO (kernel only)", "triton_kernel": "Triton v1",
     "triton_kernel_v2": "Triton v2 (split-K)", "triton_kernel_v2_tuned": "Triton v2 tuned",
-    "cuda_kernel": "CUDA v1",
+    "cuda_kernel": "CUDA v1", "cuda_kernel_v2": "CUDA v2 (tensor cores)",
 }
 # Categorical palette (validated default instance, light mode), slots 1..8 in order.
-COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
-MARKERS = ["o", "s", "^", "D", "v", "P", "X", "*"]
+COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948", "#0e7c86"]
+MARKERS = ["o", "s", "^", "D", "v", "P", "X", "*", "h"]
 BASELINES = {"cublas", "cublas_bf16"}
-OUR_KERNELS = ["triton_kernel", "triton_kernel_v2", "triton_kernel_v2_tuned", "cuda_kernel"]
+OUR_KERNELS = ["triton_kernel", "triton_kernel_v2", "triton_kernel_v2_tuned", "cuda_kernel",
+               "cuda_kernel_v2"]
 
 TEXT = "#0b0b0b"
 TEXT_2 = "#52514e"
