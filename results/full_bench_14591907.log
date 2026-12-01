@@ -1,0 +1,1187 @@
+=== job 14591907 on b04-14.hpc.usc.edu at 2026-11-29 11:38:54 UTC ===
+[env] which python:   /project2/prasanna_933/hsharma9/int4-env/bin/python
+[env] python version: Python 3.11.18
+[env] sys.prefix:     /project2/prasanna_933/hsharma9/int4-env
+[env] activated /project2/prasanna_933/hsharma9/int4-env
+[env] CUDA_HOME=/project2/prasanna_933/hsharma9/int4-env/lib/python3.11/site-packages/nvidia/cu13 (release 13.0)
+[env] threads: OPENBLAS=4 OMP=4 MKL=4
+[env] PIP_CACHE_DIR=/scratch1/hsharma9/ee451/pip_cache CONDA_PKGS_DIRS=/scratch1/hsharma9/cache/conda_pkgs HF_HOME=/scratch1/hsharma9/ee451/hf_cache
+
+=== nvidia-smi ===
+Sun Nov 29 03:39:04 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.159.04             Driver Version: 580.159.04     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100 80GB PCIe          On  |   00000000:81:00.0 Off |                    0 |
+| N/A   23C    P0             42W /  300W |       0MiB /  81920MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+
+=== tests (GPU tests run here; they are skipped on machines without a GPU) ===
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /project2/prasanna_933/hsharma9/int4-env/bin/python
+cachedir: .pytest_cache
+rootdir: /home1/hsharma9/int4-kernel-study
+plugins: anyio-4.16.0, xdist-3.8.0
+collecting ... collected 263 items / 1 skipped
+
+tests/test_correctness.py::test_cublas_baseline_passes_against_itself[asymmetric-dtype0] PASSED [  0%]
+tests/test_correctness.py::test_cublas_baseline_passes_against_itself[asymmetric-dtype1] PASSED [  0%]
+tests/test_correctness.py::test_cublas_baseline_passes_against_itself[symmetric-dtype0] PASSED [  1%]
+tests/test_correctness.py::test_cublas_baseline_passes_against_itself[symmetric-dtype1] PASSED [  1%]
+tests/test_correctness.py::test_exact_reference_passes[asymmetric-dtype0] PASSED [  1%]
+tests/test_correctness.py::test_exact_reference_passes[asymmetric-dtype1] PASSED [  2%]
+tests/test_correctness.py::test_exact_reference_passes[symmetric-dtype0] PASSED [  2%]
+tests/test_correctness.py::test_exact_reference_passes[symmetric-dtype1] PASSED [  3%]
+tests/test_correctness.py::test_wrong_output_fails[asymmetric-dtype0] PASSED [  3%]
+tests/test_correctness.py::test_wrong_output_fails[asymmetric-dtype1] PASSED [  3%]
+tests/test_correctness.py::test_wrong_output_fails[symmetric-dtype0] PASSED [  4%]
+tests/test_correctness.py::test_wrong_output_fails[symmetric-dtype1] PASSED [  4%]
+tests/test_correctness.py::test_wrong_weights_fail[asymmetric-dtype0] PASSED [  4%]
+tests/test_correctness.py::test_wrong_weights_fail[asymmetric-dtype1] PASSED [  5%]
+tests/test_correctness.py::test_wrong_weights_fail[symmetric-dtype0] PASSED [  5%]
+tests/test_correctness.py::test_wrong_weights_fail[symmetric-dtype1] PASSED [  6%]
+tests/test_correctness.py::test_bf16_result_fails_the_fp16_rule[asymmetric] PASSED [  6%]
+tests/test_correctness.py::test_bf16_result_fails_the_fp16_rule[symmetric] PASSED [  6%]
+tests/test_correctness.py::test_unknown_compute_dtype_raises[asymmetric] PASSED [  7%]
+tests/test_correctness.py::test_unknown_compute_dtype_raises[symmetric] PASSED [  7%]
+tests/test_cublas.py::test_baseline_correct_small[asymmetric-cpu-fp16] PASSED [  7%]
+tests/test_cublas.py::test_baseline_correct_small[asymmetric-cpu-bf16] PASSED [  8%]
+tests/test_cublas.py::test_baseline_correct_small[asymmetric-cuda-fp16] PASSED [  8%]
+tests/test_cublas.py::test_baseline_correct_small[asymmetric-cuda-bf16] PASSED [  9%]
+tests/test_cublas.py::test_baseline_correct_small[symmetric-cpu-fp16] PASSED [  9%]
+tests/test_cublas.py::test_baseline_correct_small[symmetric-cpu-bf16] PASSED [  9%]
+tests/test_cublas.py::test_baseline_correct_small[symmetric-cuda-fp16] PASSED [ 10%]
+tests/test_cublas.py::test_baseline_correct_small[symmetric-cuda-bf16] PASSED [ 10%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[attn_qkv-asymmetric-fp16] PASSED [ 11%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[attn_qkv-asymmetric-bf16] PASSED [ 11%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[attn_qkv-symmetric-fp16] PASSED [ 11%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[attn_qkv-symmetric-bf16] PASSED [ 12%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[attn_out-asymmetric-fp16] PASSED [ 12%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[attn_out-asymmetric-bf16] PASSED [ 12%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[attn_out-symmetric-fp16] PASSED [ 13%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[attn_out-symmetric-bf16] PASSED [ 13%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[mlp_up-asymmetric-fp16] PASSED [ 14%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[mlp_up-asymmetric-bf16] PASSED [ 14%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[mlp_up-symmetric-fp16] PASSED [ 14%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[mlp_up-symmetric-bf16] PASSED [ 15%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[mlp_down-asymmetric-fp16] PASSED [ 15%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[mlp_down-asymmetric-bf16] PASSED [ 15%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[mlp_down-symmetric-fp16] PASSED [ 16%]
+tests/test_cublas.py::test_baseline_correct_real_shapes[mlp_down-symmetric-bf16] PASSED [ 16%]
+tests/test_cublas.py::test_baselines_declare_dtypes_and_weight_bits PASSED [ 17%]
+tests/test_cublas.py::test_reference_weights_are_what_run_uses[fp16] PASSED [ 17%]
+tests/test_cublas.py::test_reference_weights_are_what_run_uses[bf16] PASSED [ 17%]
+tests/test_cuda_kernel.py::test_pack_unpack_round_trip PASSED            [ 18%]
+tests/test_cuda_kernel.py::test_bit_layout_matches_the_kernel PASSED     [ 18%]
+tests/test_cuda_kernel.py::test_packed_weights_decode_exactly[attn_qkv] PASSED [ 19%]
+tests/test_cuda_kernel.py::test_packed_weights_decode_exactly[attn_out] PASSED [ 19%]
+tests/test_cuda_kernel.py::test_packed_weights_decode_exactly[mlp_up] PASSED [ 19%]
+tests/test_cuda_kernel.py::test_packed_weights_decode_exactly[mlp_down] PASSED [ 20%]
+tests/test_cuda_kernel.py::test_cuda_kernel_passes_correctness[attn_qkv] PASSED [ 20%]
+tests/test_cuda_kernel.py::test_cuda_kernel_passes_correctness[attn_out] PASSED [ 20%]
+tests/test_cuda_kernel.py::test_cuda_kernel_passes_correctness[mlp_up] PASSED [ 21%]
+tests/test_cuda_kernel.py::test_cuda_kernel_passes_correctness[mlp_down] PASSED [ 21%]
+tests/test_cuda_kernel.py::test_every_group_size[32] PASSED              [ 22%]
+tests/test_cuda_kernel.py::test_every_group_size[64] PASSED              [ 22%]
+tests/test_cuda_kernel.py::test_every_group_size[128] PASSED             [ 22%]
+tests/test_cuda_kernel.py::test_batch_sizes_that_do_not_fill_a_row_tile PASSED [ 23%]
+tests/test_cuda_kernel.py::test_asymmetric_is_refused PASSED             [ 23%]
+tests/test_harness.py::test_bytes_int4_asymmetric PASSED                 [ 23%]
+tests/test_harness.py::test_bytes_int4_symmetric_has_no_zeros PASSED     [ 24%]
+tests/test_harness.py::test_bytes_fp16_ignores_group_size_and_is_about_4x PASSED [ 24%]
+tests/test_harness.py::test_bad_weight_bits_raises PASSED                [ 25%]
+tests/test_harness.py::test_bandwidth_units PASSED                       [ 25%]
+tests/test_harness.py::test_median_ignores_outliers PASSED               [ 25%]
+tests/test_harness.py::test_append_row_writes_header_once PASSED         [ 26%]
+tests/test_harness.py::test_default_csv_path_is_filesystem_safe PASSED   [ 26%]
+tests/test_harness.py::test_discover_impls_puts_baselines_first_in_order PASSED [ 26%]
+tests/test_harness.py::test_compute_dtype_and_prepare_input_defaults PASSED [ 27%]
+tests/test_harness.py::test_sweep_end_to_end PASSED                      [ 27%]
+tests/test_harness.py::test_excluded_impls_are_never_discovered_or_imported PASSED [ 28%]
+tests/test_harness.py::test_run_benchmark_refuses_excluded_impls PASSED  [ 28%]
+tests/test_harness.py::test_flush_reads_but_never_writes_the_buffer PASSED [ 28%]
+tests/test_marlin.py::test_scheme_selects_marlin_type[asymmetric] PASSED [ 29%]
+tests/test_marlin.py::test_scheme_selects_marlin_type[symmetric] PASSED  [ 29%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[attn_qkv-32-asymmetric] PASSED [ 30%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[attn_qkv-32-symmetric] PASSED [ 30%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[attn_qkv-64-asymmetric] PASSED [ 30%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[attn_qkv-64-symmetric] PASSED [ 31%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[attn_qkv-128-asymmetric] PASSED [ 31%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[attn_qkv-128-symmetric] PASSED [ 31%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[attn_out-32-asymmetric] PASSED [ 32%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[attn_out-32-symmetric] PASSED [ 32%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[attn_out-64-asymmetric] PASSED [ 33%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[attn_out-64-symmetric] PASSED [ 33%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[attn_out-128-asymmetric] PASSED [ 33%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[attn_out-128-symmetric] PASSED [ 34%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[mlp_up-32-asymmetric] PASSED [ 34%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[mlp_up-32-symmetric] PASSED [ 34%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[mlp_up-64-asymmetric] PASSED [ 35%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[mlp_up-64-symmetric] PASSED [ 35%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[mlp_up-128-asymmetric] PASSED [ 36%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[mlp_up-128-symmetric] PASSED [ 36%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[mlp_down-32-asymmetric] PASSED [ 36%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[mlp_down-32-symmetric] PASSED [ 37%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[mlp_down-64-asymmetric] PASSED [ 37%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[mlp_down-64-symmetric] PASSED [ 38%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[mlp_down-128-asymmetric] PASSED [ 38%]
+tests/test_marlin.py::test_packed_weights_decode_exactly[mlp_down-128-symmetric] PASSED [ 38%]
+tests/test_marlin.py::test_marlin_passes_correctness[attn_qkv-32-asymmetric] PASSED [ 39%]
+tests/test_marlin.py::test_marlin_passes_correctness[attn_qkv-32-symmetric] PASSED [ 39%]
+tests/test_marlin.py::test_marlin_passes_correctness[attn_qkv-64-asymmetric] PASSED [ 39%]
+tests/test_marlin.py::test_marlin_passes_correctness[attn_qkv-64-symmetric] PASSED [ 40%]
+tests/test_marlin.py::test_marlin_passes_correctness[attn_qkv-128-asymmetric] PASSED [ 40%]
+tests/test_marlin.py::test_marlin_passes_correctness[attn_qkv-128-symmetric] PASSED [ 41%]
+tests/test_marlin.py::test_marlin_passes_correctness[attn_out-32-asymmetric] PASSED [ 41%]
+tests/test_marlin.py::test_marlin_passes_correctness[attn_out-32-symmetric] PASSED [ 41%]
+tests/test_marlin.py::test_marlin_passes_correctness[attn_out-64-asymmetric] PASSED [ 42%]
+tests/test_marlin.py::test_marlin_passes_correctness[attn_out-64-symmetric] PASSED [ 42%]
+tests/test_marlin.py::test_marlin_passes_correctness[attn_out-128-asymmetric] PASSED [ 42%]
+tests/test_marlin.py::test_marlin_passes_correctness[attn_out-128-symmetric] PASSED [ 43%]
+tests/test_marlin.py::test_marlin_passes_correctness[mlp_up-32-asymmetric] PASSED [ 43%]
+tests/test_marlin.py::test_marlin_passes_correctness[mlp_up-32-symmetric] PASSED [ 44%]
+tests/test_marlin.py::test_marlin_passes_correctness[mlp_up-64-asymmetric] PASSED [ 44%]
+tests/test_marlin.py::test_marlin_passes_correctness[mlp_up-64-symmetric] PASSED [ 44%]
+tests/test_marlin.py::test_marlin_passes_correctness[mlp_up-128-asymmetric] PASSED [ 45%]
+tests/test_marlin.py::test_marlin_passes_correctness[mlp_up-128-symmetric] PASSED [ 45%]
+tests/test_marlin.py::test_marlin_passes_correctness[mlp_down-32-asymmetric] PASSED [ 46%]
+tests/test_marlin.py::test_marlin_passes_correctness[mlp_down-32-symmetric] PASSED [ 46%]
+tests/test_marlin.py::test_marlin_passes_correctness[mlp_down-64-asymmetric] PASSED [ 46%]
+tests/test_marlin.py::test_marlin_passes_correctness[mlp_down-64-symmetric] PASSED [ 47%]
+tests/test_marlin.py::test_marlin_passes_correctness[mlp_down-128-asymmetric] PASSED [ 47%]
+tests/test_marlin.py::test_marlin_passes_correctness[mlp_down-128-symmetric] PASSED [ 47%]
+tests/test_marlin.py::test_unsupported_shape_is_skipped_not_crashed PASSED [ 48%]
+tests/test_quantize.py::test_shapes_and_dtypes[32-asymmetric] PASSED     [ 48%]
+tests/test_quantize.py::test_shapes_and_dtypes[32-symmetric] PASSED      [ 49%]
+tests/test_quantize.py::test_shapes_and_dtypes[64-asymmetric] PASSED     [ 49%]
+tests/test_quantize.py::test_shapes_and_dtypes[64-symmetric] PASSED      [ 49%]
+tests/test_quantize.py::test_shapes_and_dtypes[128-asymmetric] PASSED    [ 50%]
+tests/test_quantize.py::test_shapes_and_dtypes[128-symmetric] PASSED     [ 50%]
+tests/test_quantize.py::test_round_trip_within_half_step[32-asymmetric] PASSED [ 50%]
+tests/test_quantize.py::test_round_trip_within_half_step[32-symmetric] PASSED [ 51%]
+tests/test_quantize.py::test_round_trip_within_half_step[64-asymmetric] PASSED [ 51%]
+tests/test_quantize.py::test_round_trip_within_half_step[64-symmetric] PASSED [ 52%]
+tests/test_quantize.py::test_round_trip_within_half_step[128-asymmetric] PASSED [ 52%]
+tests/test_quantize.py::test_round_trip_within_half_step[128-symmetric] PASSED [ 52%]
+tests/test_quantize.py::test_round_trip_relative_error_is_small[32-asymmetric] PASSED [ 53%]
+tests/test_quantize.py::test_round_trip_relative_error_is_small[32-symmetric] PASSED [ 53%]
+tests/test_quantize.py::test_round_trip_relative_error_is_small[64-asymmetric] PASSED [ 53%]
+tests/test_quantize.py::test_round_trip_relative_error_is_small[64-symmetric] PASSED [ 54%]
+tests/test_quantize.py::test_round_trip_relative_error_is_small[128-asymmetric] PASSED [ 54%]
+tests/test_quantize.py::test_round_trip_relative_error_is_small[128-symmetric] PASSED [ 55%]
+tests/test_quantize.py::test_dequantize_matches_formula[32-asymmetric] PASSED [ 55%]
+tests/test_quantize.py::test_dequantize_matches_formula[32-symmetric] PASSED [ 55%]
+tests/test_quantize.py::test_dequantize_matches_formula[64-asymmetric] PASSED [ 56%]
+tests/test_quantize.py::test_dequantize_matches_formula[64-symmetric] PASSED [ 56%]
+tests/test_quantize.py::test_dequantize_matches_formula[128-asymmetric] PASSED [ 57%]
+tests/test_quantize.py::test_dequantize_matches_formula[128-symmetric] PASSED [ 57%]
+tests/test_quantize.py::test_zero_is_exact_and_constant_groups_are_handled[asymmetric] PASSED [ 57%]
+tests/test_quantize.py::test_zero_is_exact_and_constant_groups_are_handled[symmetric] PASSED [ 58%]
+tests/test_quantize.py::test_standalone_dequantize_matches_method[asymmetric] PASSED [ 58%]
+tests/test_quantize.py::test_standalone_dequantize_matches_method[symmetric] PASSED [ 58%]
+tests/test_quantize.py::test_bad_group_size_raises[asymmetric] PASSED    [ 59%]
+tests/test_quantize.py::test_bad_group_size_raises[symmetric] PASSED     [ 59%]
+tests/test_quantize.py::test_symmetric_zero_point_is_fixed[32] PASSED    [ 60%]
+tests/test_quantize.py::test_symmetric_zero_point_is_fixed[64] PASSED    [ 60%]
+tests/test_quantize.py::test_symmetric_zero_point_is_fixed[128] PASSED   [ 60%]
+tests/test_quantize.py::test_symmetric_scale_is_max_abs_over_7_5_rounded_up[32] PASSED [ 61%]
+tests/test_quantize.py::test_symmetric_scale_is_max_abs_over_7_5_rounded_up[64] PASSED [ 61%]
+tests/test_quantize.py::test_symmetric_scale_is_max_abs_over_7_5_rounded_up[128] PASSED [ 61%]
+tests/test_quantize.py::test_scales_exact_in_bf16_and_fp16[32-asymmetric] PASSED [ 62%]
+tests/test_quantize.py::test_scales_exact_in_bf16_and_fp16[32-symmetric] PASSED [ 62%]
+tests/test_quantize.py::test_scales_exact_in_bf16_and_fp16[64-asymmetric] PASSED [ 63%]
+tests/test_quantize.py::test_scales_exact_in_bf16_and_fp16[64-symmetric] PASSED [ 63%]
+tests/test_quantize.py::test_scales_exact_in_bf16_and_fp16[128-asymmetric] PASSED [ 63%]
+tests/test_quantize.py::test_scales_exact_in_bf16_and_fp16[128-symmetric] PASSED [ 64%]
+tests/test_quantize.py::test_round_scale_edge_cases PASSED               [ 64%]
+tests/test_quantize.py::test_symmetric_grid_ends PASSED                  [ 65%]
+tests/test_quantize.py::test_symmetric_and_asymmetric_differ PASSED      [ 65%]
+tests/test_quantize.py::test_seed_is_reproducible PASSED                 [ 65%]
+tests/test_quantize.py::test_unknown_scheme_raises PASSED                [ 66%]
+tests/test_quantize.py::test_default_scheme_comes_from_config PASSED     [ 66%]
+tests/test_quantize.py::test_unset_config_scheme_raises PASSED           [ 66%]
+tests/test_quantize.py::test_round_trip_real_layer_shapes[attn_qkv-asymmetric] PASSED [ 67%]
+tests/test_quantize.py::test_round_trip_real_layer_shapes[attn_qkv-symmetric] PASSED [ 67%]
+tests/test_quantize.py::test_round_trip_real_layer_shapes[attn_out-asymmetric] PASSED [ 68%]
+tests/test_quantize.py::test_round_trip_real_layer_shapes[attn_out-symmetric] PASSED [ 68%]
+tests/test_quantize.py::test_round_trip_real_layer_shapes[mlp_up-asymmetric] PASSED [ 68%]
+tests/test_quantize.py::test_round_trip_real_layer_shapes[mlp_up-symmetric] PASSED [ 69%]
+tests/test_quantize.py::test_round_trip_real_layer_shapes[mlp_down-asymmetric] PASSED [ 69%]
+tests/test_quantize.py::test_round_trip_real_layer_shapes[mlp_down-symmetric] PASSED [ 69%]
+tests/test_torchao.py::test_declares_bf16_compute PASSED                 [ 70%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[attn_qkv-32-asymmetric] PASSED [ 70%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[attn_qkv-32-symmetric] PASSED [ 71%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[attn_qkv-64-asymmetric] PASSED [ 71%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[attn_qkv-64-symmetric] PASSED [ 71%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[attn_qkv-128-asymmetric] PASSED [ 72%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[attn_qkv-128-symmetric] PASSED [ 72%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[attn_out-32-asymmetric] PASSED [ 73%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[attn_out-32-symmetric] PASSED [ 73%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[attn_out-64-asymmetric] PASSED [ 73%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[attn_out-64-symmetric] PASSED [ 74%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[attn_out-128-asymmetric] PASSED [ 74%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[attn_out-128-symmetric] PASSED [ 74%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[mlp_up-32-asymmetric] PASSED [ 75%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[mlp_up-32-symmetric] PASSED [ 75%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[mlp_up-64-asymmetric] PASSED [ 76%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[mlp_up-64-symmetric] PASSED [ 76%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[mlp_up-128-asymmetric] PASSED [ 76%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[mlp_up-128-symmetric] PASSED [ 77%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[mlp_down-32-asymmetric] PASSED [ 77%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[mlp_down-32-symmetric] PASSED [ 77%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[mlp_down-64-asymmetric] PASSED [ 78%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[mlp_down-64-symmetric] PASSED [ 78%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[mlp_down-128-asymmetric] PASSED [ 79%]
+tests/test_torchao.py::test_packed_weights_decode_exactly[mlp_down-128-symmetric] PASSED [ 79%]
+tests/test_torchao.py::test_symmetric_zero_is_exactly_zero PASSED        [ 79%]
+tests/test_torchao.py::test_torchao_passes_correctness[attn_qkv-asymmetric] PASSED [ 80%]
+tests/test_torchao.py::test_torchao_passes_correctness[attn_qkv-symmetric] PASSED [ 80%]
+tests/test_torchao.py::test_torchao_passes_correctness[attn_out-asymmetric] PASSED [ 80%]
+tests/test_torchao.py::test_torchao_passes_correctness[attn_out-symmetric] PASSED [ 81%]
+tests/test_torchao.py::test_torchao_passes_correctness[mlp_up-asymmetric] PASSED [ 81%]
+tests/test_torchao.py::test_torchao_passes_correctness[mlp_up-symmetric] PASSED [ 82%]
+tests/test_torchao.py::test_torchao_passes_correctness[mlp_down-asymmetric] PASSED [ 82%]
+tests/test_torchao.py::test_torchao_passes_correctness[mlp_down-symmetric] PASSED [ 82%]
+tests/test_torchao.py::test_direct_call_matches_torchao_linear[attn_qkv] PASSED [ 83%]
+tests/test_torchao.py::test_direct_call_matches_torchao_linear[attn_out] PASSED [ 83%]
+tests/test_torchao.py::test_direct_call_matches_torchao_linear[mlp_up] PASSED [ 84%]
+tests/test_torchao.py::test_direct_call_matches_torchao_linear[mlp_down] PASSED [ 84%]
+tests/test_torchao.py::test_unsupported_shape_is_skipped_not_crashed PASSED [ 84%]
+tests/test_triton_kernel.py::test_declares_fp16_compute PASSED           [ 85%]
+tests/test_triton_kernel.py::test_packed_weights_decode_exactly[attn_qkv] PASSED [ 85%]
+tests/test_triton_kernel.py::test_packed_weights_decode_exactly[attn_out] PASSED [ 85%]
+tests/test_triton_kernel.py::test_packed_weights_decode_exactly[mlp_up] PASSED [ 86%]
+tests/test_triton_kernel.py::test_packed_weights_decode_exactly[mlp_down] PASSED [ 86%]
+tests/test_triton_kernel.py::test_triton_kernel_passes_correctness[attn_qkv] PASSED [ 87%]
+tests/test_triton_kernel.py::test_triton_kernel_passes_correctness[attn_out] PASSED [ 87%]
+tests/test_triton_kernel.py::test_triton_kernel_passes_correctness[mlp_up] PASSED [ 87%]
+tests/test_triton_kernel.py::test_triton_kernel_passes_correctness[mlp_down] PASSED [ 88%]
+tests/test_triton_kernel.py::test_asymmetric_is_refused PASSED           [ 88%]
+tests/test_triton_kernel_v2.py::test_declares_fp16_compute PASSED        [ 88%]
+tests/test_triton_kernel_v2.py::test_packed_weights_match_v1_and_decode_exactly[attn_qkv] PASSED [ 89%]
+tests/test_triton_kernel_v2.py::test_packed_weights_match_v1_and_decode_exactly[attn_out] PASSED [ 89%]
+tests/test_triton_kernel_v2.py::test_packed_weights_match_v1_and_decode_exactly[mlp_up] PASSED [ 90%]
+tests/test_triton_kernel_v2.py::test_packed_weights_match_v1_and_decode_exactly[mlp_down] PASSED [ 90%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[attn_qkv-1] PASSED [ 90%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[attn_qkv-2] PASSED [ 91%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[attn_qkv-8] PASSED [ 91%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[attn_qkv-None] PASSED [ 92%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[attn_out-1] PASSED [ 92%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[attn_out-2] PASSED [ 92%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[attn_out-8] PASSED [ 93%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[attn_out-None] PASSED [ 93%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[mlp_up-1] PASSED [ 93%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[mlp_up-2] PASSED [ 94%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[mlp_up-8] PASSED [ 94%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[mlp_up-None] PASSED [ 95%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[mlp_down-1] PASSED [ 95%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[mlp_down-2] PASSED [ 95%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[mlp_down-8] PASSED [ 96%]
+tests/test_triton_kernel_v2.py::test_triton_v2_passes_correctness[mlp_down-None] PASSED [ 96%]
+tests/test_triton_kernel_v2.py::test_overrides_stay_correct_and_expose_the_compiled_kernel PASSED [ 96%]
+tests/test_triton_kernel_v2.py::test_auto_split_fills_the_gpu PASSED     [ 97%]
+tests/test_triton_kernel_v2.py::test_asymmetric_is_refused PASSED        [ 97%]
+tests/test_triton_kernel_v2_tuned.py::test_declares_fp16_compute PASSED  [ 98%]
+tests/test_triton_kernel_v2_tuned.py::test_tuned_passes_correctness[attn_qkv] PASSED [ 98%]
+tests/test_triton_kernel_v2_tuned.py::test_tuned_passes_correctness[attn_out] PASSED [ 98%]
+tests/test_triton_kernel_v2_tuned.py::test_tuned_passes_correctness[mlp_up] PASSED [ 99%]
+tests/test_triton_kernel_v2_tuned.py::test_tuned_passes_correctness[mlp_down] PASSED [ 99%]
+tests/test_triton_kernel_v2_tuned.py::test_tuned_does_not_disturb_v2 PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../project2/prasanna_933/hsharma9/int4-env/lib/python3.11/site-packages/torch/jit/_script.py:365: 14 warnings
+  /project2/prasanna_933/hsharma9/int4-env/lib/python3.11/site-packages/torch/jit/_script.py:365: DeprecationWarning: `torch.jit.script_method` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_bitblas.py:28: excluded: requires CUDA 12
+============ 263 passed, 1 skipped, 14 warnings in 68.60s (0:01:08) ============
+
+=== FULL benchmark: cublas cublas_bf16 marlin torchao triton_kernel triton_kernel_v2 triton_kernel_v2_tuned cuda_kernel (scheme from config) ===
+[harness] skipping impls/bitblas: excluded: requires CUDA 12
+WARNING 11-29 03:40:21 [config.py:70] Support for Transformers v4 is deprecated. The Transformers v4 codepath will become unmaintained in vLLM v0.22.0 and will be removed in vLLM v0.24.0. Please upgrade to Transformers v5: pip install --upgrade transformers
+[bench] GPU: NVIDIA A100 80GB PCIe
+[bench] measured peak bandwidth: 1668 GB/s (1.67 TB/s), from a 1024 MB device-to-device copy counted as 2048 MB moved (read + write)
+[bench] sweep=full scheme=symmetric impls=['cublas', 'cublas_bf16', 'cuda_kernel', 'marlin', 'torchao', 'triton_kernel', 'triton_kernel_v2', 'triton_kernel_v2_tuned']
+[bench] writing /home1/hsharma9/int4-kernel-study/results/nvidia-a100-80gb-pcie_2026-11-29T114023+0000.csv
+[bench] cublas       attn_qkv  M=1    G=32       41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=2    G=32       43.01 us   1171.2 GB/s  70.2% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=4    G=32       43.01 us   1172.2 GB/s  70.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=8    G=32       43.01 us   1174.1 GB/s  70.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=16   G=32       43.01 us   1177.9 GB/s  70.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=32   G=32       36.86 us   1383.1 GB/s  82.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=64   G=32       36.86 us   1400.9 GB/s  84.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=128  G=32       46.08 us   1149.2 GB/s  68.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=256  G=32       64.51 us    861.5 GB/s  51.6% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_qkv  M=1    G=32       41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=2    G=32       43.01 us   1171.2 GB/s  70.2% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=4    G=32       43.01 us   1172.2 GB/s  70.3% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=8    G=32       43.01 us   1174.1 GB/s  70.4% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=16   G=32       43.01 us   1177.9 GB/s  70.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=32   G=32       38.91 us   1310.3 GB/s  78.5% peak speedup fp16 0.947 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=64   G=32       36.86 us   1400.9 GB/s  84.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=128  G=32       46.08 us   1149.2 GB/s  68.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=256  G=32       60.42 us    919.9 GB/s  55.1% peak speedup fp16 1.068 bf16 1.0
+[bench] cuda_kernel  attn_qkv  M=1    G=32       25.60 us    553.8 GB/s  33.2% peak speedup fp16 1.64 bf16 1.64
+[bench] cuda_kernel  attn_qkv  M=2    G=32       37.89 us    374.7 GB/s  22.5% peak speedup fp16 1.135 bf16 1.135
+[bench] cuda_kernel  attn_qkv  M=4    G=32       61.44 us    231.7 GB/s  13.9% peak speedup fp16 0.7 bf16 0.7
+[bench] cuda_kernel  attn_qkv  M=8    G=32      113.66 us    126.0 GB/s   7.6% peak speedup fp16 0.378 bf16 0.378
+[bench] cuda_kernel  attn_qkv  M=16   G=32      203.78 us     71.1 GB/s   4.3% peak speedup fp16 0.211 bf16 0.211
+[bench] cuda_kernel  attn_qkv  M=32   G=32      394.24 us     37.6 GB/s   2.3% peak speedup fp16 0.094 bf16 0.099
+[bench] cuda_kernel  attn_qkv  M=64   G=32      754.69 us     20.5 GB/s   1.2% peak speedup fp16 0.049 bf16 0.049
+[bench] cuda_kernel  attn_qkv  M=128  G=32     1491.97 us     11.2 GB/s   0.7% peak speedup fp16 0.031 bf16 0.031
+[bench] cuda_kernel  attn_qkv  M=256  G=32     2961.41 us      6.6 GB/s   0.4% peak speedup fp16 0.022 bf16 0.02
+[bench] marlin       attn_qkv  M=1    G=32       19.46 us    728.6 GB/s  43.7% peak speedup fp16 2.158 bf16 2.158
+[bench] marlin       attn_qkv  M=2    G=32       19.46 us    729.7 GB/s  43.7% peak speedup fp16 2.211 bf16 2.211
+[bench] marlin       attn_qkv  M=4    G=32       19.46 us    731.8 GB/s  43.9% peak speedup fp16 2.211 bf16 2.211
+[bench] marlin       attn_qkv  M=8    G=32       19.46 us    736.0 GB/s  44.1% peak speedup fp16 2.211 bf16 2.211
+[bench] marlin       attn_qkv  M=16   G=32       20.48 us    707.2 GB/s  42.4% peak speedup fp16 2.1 bf16 2.1
+[bench] marlin       attn_qkv  M=32   G=32       25.60 us    578.6 GB/s  34.7% peak speedup fp16 1.44 bf16 1.52
+[bench] marlin       attn_qkv  M=64   G=32       41.98 us    368.4 GB/s  22.1% peak speedup fp16 0.878 bf16 0.878
+[bench] marlin       attn_qkv  M=128  G=32       53.25 us    315.1 GB/s  18.9% peak speedup fp16 0.865 bf16 0.865
+[bench] marlin       attn_qkv  M=256  G=32       80.90 us    239.8 GB/s  14.4% peak speedup fp16 0.797 bf16 0.747
+[bench] torchao      attn_qkv  M=1    G=32       20.48 us    692.2 GB/s  41.5% peak speedup fp16 2.05 bf16 2.05
+[bench] torchao      attn_qkv  M=2    G=32       21.50 us    660.2 GB/s  39.6% peak speedup fp16 2.0 bf16 2.0
+[bench] torchao      attn_qkv  M=4    G=32       25.60 us    556.2 GB/s  33.3% peak speedup fp16 1.68 bf16 1.68
+[bench] torchao      attn_qkv  M=8    G=32       36.86 us    388.4 GB/s  23.3% peak speedup fp16 1.167 bf16 1.167
+[bench] torchao      attn_qkv  M=16   G=32       57.34 us    252.6 GB/s  15.1% peak speedup fp16 0.75 bf16 0.75
+[bench] torchao      attn_qkv  M=32   G=32      110.59 us    133.9 GB/s   8.0% peak speedup fp16 0.333 bf16 0.352
+[bench] torchao      attn_qkv  M=64   G=32      187.39 us     82.5 GB/s   4.9% peak speedup fp16 0.197 bf16 0.197
+[bench] torchao      attn_qkv  M=128  G=32      361.47 us     46.4 GB/s   2.8% peak speedup fp16 0.127 bf16 0.127
+[bench] torchao      attn_qkv  M=256  G=32      714.75 us     27.1 GB/s   1.6% peak speedup fp16 0.09 bf16 0.085
+[bench] triton_kernel attn_qkv  M=1    G=32      130.05 us    109.0 GB/s   6.5% peak speedup fp16 0.323 bf16 0.323
+[bench] triton_kernel attn_qkv  M=2    G=32      130.05 us    109.2 GB/s   6.5% peak speedup fp16 0.331 bf16 0.331
+[bench] triton_kernel attn_qkv  M=4    G=32      134.14 us    106.1 GB/s   6.4% peak speedup fp16 0.321 bf16 0.321
+[bench] triton_kernel attn_qkv  M=8    G=32      140.29 us    102.1 GB/s   6.1% peak speedup fp16 0.307 bf16 0.307
+[bench] triton_kernel attn_qkv  M=16   G=32      151.55 us     95.6 GB/s   5.7% peak speedup fp16 0.284 bf16 0.284
+[bench] triton_kernel attn_qkv  M=32   G=32      204.80 us     72.3 GB/s   4.3% peak speedup fp16 0.18 bf16 0.19
+[bench] triton_kernel attn_qkv  M=64   G=32      387.07 us     40.0 GB/s   2.4% peak speedup fp16 0.095 bf16 0.095
+[bench] triton_kernel attn_qkv  M=128  G=32      587.78 us     28.5 GB/s   1.7% peak speedup fp16 0.078 bf16 0.078
+[bench] triton_kernel attn_qkv  M=256  G=32     1056.77 us     18.4 GB/s   1.1% peak speedup fp16 0.061 bf16 0.057
+[bench] triton_kernel_v2 attn_qkv  M=1    G=32       43.01 us    329.6 GB/s  19.8% peak speedup fp16 0.976 bf16 0.976
+[bench] triton_kernel_v2 attn_qkv  M=2    G=32       44.03 us    322.4 GB/s  19.3% peak speedup fp16 0.977 bf16 0.977
+[bench] triton_kernel_v2 attn_qkv  M=4    G=32       44.03 us    323.3 GB/s  19.4% peak speedup fp16 0.977 bf16 0.977
+[bench] triton_kernel_v2 attn_qkv  M=8    G=32       48.13 us    297.5 GB/s  17.8% peak speedup fp16 0.894 bf16 0.894
+[bench] triton_kernel_v2 attn_qkv  M=16   G=32       60.42 us    239.7 GB/s  14.4% peak speedup fp16 0.712 bf16 0.712
+[bench] triton_kernel_v2 attn_qkv  M=32   G=32      148.48 us     99.8 GB/s   6.0% peak speedup fp16 0.248 bf16 0.262
+[bench] triton_kernel_v2 attn_qkv  M=64   G=32      278.53 us     55.5 GB/s   3.3% peak speedup fp16 0.132 bf16 0.132
+[bench] triton_kernel_v2 attn_qkv  M=128  G=32      526.34 us     31.9 GB/s   1.9% peak speedup fp16 0.088 bf16 0.088
+[bench] triton_kernel_v2 attn_qkv  M=256  G=32     1025.02 us     18.9 GB/s   1.1% peak speedup fp16 0.063 bf16 0.059
+[bench] triton_kernel_v2_tuned attn_qkv  M=1    G=32       38.91 us    364.3 GB/s  21.8% peak speedup fp16 1.079 bf16 1.079
+[bench] triton_kernel_v2_tuned attn_qkv  M=2    G=32       38.91 us    364.8 GB/s  21.9% peak speedup fp16 1.105 bf16 1.105
+[bench] triton_kernel_v2_tuned attn_qkv  M=4    G=32       39.94 us    356.5 GB/s  21.4% peak speedup fp16 1.077 bf16 1.077
+[bench] triton_kernel_v2_tuned attn_qkv  M=8    G=32       44.03 us    325.2 GB/s  19.5% peak speedup fp16 0.977 bf16 0.977
+[bench] triton_kernel_v2_tuned attn_qkv  M=16   G=32       53.25 us    272.0 GB/s  16.3% peak speedup fp16 0.808 bf16 0.808
+[bench] triton_kernel_v2_tuned attn_qkv  M=32   G=32       80.90 us    183.1 GB/s  11.0% peak speedup fp16 0.456 bf16 0.481
+[bench] triton_kernel_v2_tuned attn_qkv  M=64   G=32      138.24 us    111.9 GB/s   6.7% peak speedup fp16 0.267 bf16 0.267
+[bench] triton_kernel_v2_tuned attn_qkv  M=128  G=32      253.95 us     66.1 GB/s   4.0% peak speedup fp16 0.181 bf16 0.181
+[bench] triton_kernel_v2_tuned attn_qkv  M=256  G=32      476.16 us     40.7 GB/s   2.4% peak speedup fp16 0.135 bf16 0.127
+[bench] cublas       attn_out  M=1    G=32       26.62 us   1260.9 GB/s  75.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=2    G=32       26.62 us   1261.5 GB/s  75.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=4    G=32       26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=8    G=32       26.62 us   1265.2 GB/s  75.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=16   G=32       26.62 us   1270.2 GB/s  76.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=32   G=32       27.65 us   1232.6 GB/s  73.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=64   G=32       26.62 us   1299.7 GB/s  77.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=128  G=32       34.82 us   1024.0 GB/s  61.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=256  G=32       54.27 us    695.5 GB/s  41.7% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_out  M=1    G=32       26.62 us   1260.9 GB/s  75.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=2    G=32       26.62 us   1261.5 GB/s  75.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=4    G=32       26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=8    G=32       26.62 us   1265.2 GB/s  75.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=16   G=32       26.62 us   1270.2 GB/s  76.1% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=32   G=32       26.62 us   1280.0 GB/s  76.7% peak speedup fp16 1.038 bf16 1.0
+[bench] cublas_bf16  attn_out  M=64   G=32       26.62 us   1299.7 GB/s  77.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=128  G=32       36.86 us    967.1 GB/s  58.0% peak speedup fp16 0.944 bf16 1.0
+[bench] cublas_bf16  attn_out  M=256  G=32       58.37 us    646.7 GB/s  38.8% peak speedup fp16 0.93 bf16 1.0
+[bench] cuda_kernel  attn_out  M=1    G=32       18.43 us    512.9 GB/s  30.7% peak speedup fp16 1.444 bf16 1.444
+[bench] cuda_kernel  attn_out  M=2    G=32       30.72 us    308.3 GB/s  18.5% peak speedup fp16 0.867 bf16 0.867
+[bench] cuda_kernel  attn_out  M=4    G=32       48.13 us    197.4 GB/s  11.8% peak speedup fp16 0.553 bf16 0.553
+[bench] cuda_kernel  attn_out  M=8    G=32       87.04 us    109.9 GB/s   6.6% peak speedup fp16 0.306 bf16 0.306
+[bench] cuda_kernel  attn_out  M=16   G=32      144.38 us     67.2 GB/s   4.0% peak speedup fp16 0.184 bf16 0.184
+[bench] cuda_kernel  attn_out  M=32   G=32      270.34 us     36.8 GB/s   2.2% peak speedup fp16 0.102 bf16 0.098
+[bench] cuda_kernel  attn_out  M=64   G=32      518.14 us     20.2 GB/s   1.2% peak speedup fp16 0.051 bf16 0.051
+[bench] cuda_kernel  attn_out  M=128  G=32     1015.81 us     11.4 GB/s   0.7% peak speedup fp16 0.034 bf16 0.036
+[bench] cuda_kernel  attn_out  M=256  G=32     2008.06 us      6.8 GB/s   0.4% peak speedup fp16 0.027 bf16 0.029
+[bench] marlin       attn_out  M=1    G=32       17.41 us    543.1 GB/s  32.6% peak speedup fp16 1.529 bf16 1.529
+[bench] marlin       attn_out  M=2    G=32       17.41 us    544.0 GB/s  32.6% peak speedup fp16 1.529 bf16 1.529
+[bench] marlin       attn_out  M=4    G=32       17.41 us    545.9 GB/s  32.7% peak speedup fp16 1.529 bf16 1.529
+[bench] marlin       attn_out  M=8    G=32       17.41 us    549.6 GB/s  32.9% peak speedup fp16 1.529 bf16 1.529
+[bench] marlin       attn_out  M=16   G=32       19.46 us    498.5 GB/s  29.9% peak speedup fp16 1.368 bf16 1.368
+[bench] marlin       attn_out  M=32   G=32       21.50 us    463.2 GB/s  27.8% peak speedup fp16 1.286 bf16 1.238
+[bench] marlin       attn_out  M=64   G=32       34.82 us    301.2 GB/s  18.1% peak speedup fp16 0.765 bf16 0.765
+[bench] marlin       attn_out  M=128  G=32       46.08 us    250.3 GB/s  15.0% peak speedup fp16 0.756 bf16 0.8
+[bench] marlin       attn_out  M=256  G=32       60.42 us    225.6 GB/s  13.5% peak speedup fp16 0.898 bf16 0.966
+[bench] torchao      attn_out  M=1    G=32       17.41 us    543.1 GB/s  32.6% peak speedup fp16 1.529 bf16 1.529
+[bench] torchao      attn_out  M=2    G=32       18.43 us    513.8 GB/s  30.8% peak speedup fp16 1.444 bf16 1.444
+[bench] torchao      attn_out  M=4    G=32       20.48 us    464.0 GB/s  27.8% peak speedup fp16 1.3 bf16 1.3
+[bench] torchao      attn_out  M=8    G=32       32.77 us    292.0 GB/s  17.5% peak speedup fp16 0.812 bf16 0.812
+[bench] torchao      attn_out  M=16   G=32       45.06 us    215.3 GB/s  12.9% peak speedup fp16 0.591 bf16 0.591
+[bench] torchao      attn_out  M=32   G=32       70.66 us    141.0 GB/s   8.5% peak speedup fp16 0.391 bf16 0.377
+[bench] torchao      attn_out  M=64   G=32      125.95 us     83.3 GB/s   5.0% peak speedup fp16 0.211 bf16 0.211
+[bench] torchao      attn_out  M=128  G=32      243.71 us     47.3 GB/s   2.8% peak speedup fp16 0.143 bf16 0.151
+[bench] torchao      attn_out  M=256  G=32      478.21 us     28.5 GB/s   1.7% peak speedup fp16 0.113 bf16 0.122
+[bench] triton_kernel attn_out  M=1    G=32      130.05 us     72.7 GB/s   4.4% peak speedup fp16 0.205 bf16 0.205
+[bench] triton_kernel attn_out  M=2    G=32      130.05 us     72.8 GB/s   4.4% peak speedup fp16 0.205 bf16 0.205
+[bench] triton_kernel attn_out  M=4    G=32      134.14 us     70.8 GB/s   4.2% peak speedup fp16 0.198 bf16 0.198
+[bench] triton_kernel attn_out  M=8    G=32      140.29 us     68.2 GB/s   4.1% peak speedup fp16 0.19 bf16 0.19
+[bench] triton_kernel attn_out  M=16   G=32      151.55 us     64.0 GB/s   3.8% peak speedup fp16 0.176 bf16 0.176
+[bench] triton_kernel attn_out  M=32   G=32      204.80 us     48.6 GB/s   2.9% peak speedup fp16 0.135 bf16 0.13
+[bench] triton_kernel attn_out  M=64   G=32      385.02 us     27.2 GB/s   1.6% peak speedup fp16 0.069 bf16 0.069
+[bench] triton_kernel attn_out  M=128  G=32      587.78 us     19.6 GB/s   1.2% peak speedup fp16 0.059 bf16 0.063
+[bench] triton_kernel attn_out  M=256  G=32      826.37 us     16.5 GB/s   1.0% peak speedup fp16 0.066 bf16 0.071
+[bench] triton_kernel_v2 attn_out  M=1    G=32       34.82 us    271.5 GB/s  16.3% peak speedup fp16 0.765 bf16 0.765
+[bench] triton_kernel_v2 attn_out  M=2    G=32       34.82 us    272.0 GB/s  16.3% peak speedup fp16 0.765 bf16 0.765
+[bench] triton_kernel_v2 attn_out  M=4    G=32       35.84 us    265.1 GB/s  15.9% peak speedup fp16 0.743 bf16 0.743
+[bench] triton_kernel_v2 attn_out  M=8    G=32       37.89 us    252.5 GB/s  15.1% peak speedup fp16 0.703 bf16 0.703
+[bench] triton_kernel_v2 attn_out  M=16   G=32       45.06 us    215.3 GB/s  12.9% peak speedup fp16 0.591 bf16 0.591
+[bench] triton_kernel_v2 attn_out  M=32   G=32       99.33 us    100.3 GB/s   6.0% peak speedup fp16 0.278 bf16 0.268
+[bench] triton_kernel_v2 attn_out  M=64   G=32      181.25 us     57.9 GB/s   3.5% peak speedup fp16 0.147 bf16 0.147
+[bench] triton_kernel_v2 attn_out  M=128  G=32      337.92 us     34.1 GB/s   2.0% peak speedup fp16 0.103 bf16 0.109
+[bench] triton_kernel_v2 attn_out  M=256  G=32      650.24 us     21.0 GB/s   1.3% peak speedup fp16 0.083 bf16 0.09
+[bench] triton_kernel_v2_tuned attn_out  M=1    G=32       32.77 us    288.5 GB/s  17.3% peak speedup fp16 0.812 bf16 0.812
+[bench] triton_kernel_v2_tuned attn_out  M=2    G=32       33.79 us    280.2 GB/s  16.8% peak speedup fp16 0.788 bf16 0.788
+[bench] triton_kernel_v2_tuned attn_out  M=4    G=32       34.82 us    272.9 GB/s  16.4% peak speedup fp16 0.765 bf16 0.765
+[bench] triton_kernel_v2_tuned attn_out  M=8    G=32       37.89 us    252.5 GB/s  15.1% peak speedup fp16 0.703 bf16 0.703
+[bench] triton_kernel_v2_tuned attn_out  M=16   G=32       45.06 us    215.3 GB/s  12.9% peak speedup fp16 0.591 bf16 0.591
+[bench] triton_kernel_v2_tuned attn_out  M=32   G=32       67.58 us    147.4 GB/s   8.8% peak speedup fp16 0.409 bf16 0.394
+[bench] triton_kernel_v2_tuned attn_out  M=64   G=32      111.62 us     93.9 GB/s   5.6% peak speedup fp16 0.239 bf16 0.239
+[bench] triton_kernel_v2_tuned attn_out  M=128  G=32      202.75 us     56.9 GB/s   3.4% peak speedup fp16 0.172 bf16 0.182
+[bench] triton_kernel_v2_tuned attn_out  M=256  G=32      371.71 us     36.7 GB/s   2.2% peak speedup fp16 0.146 bf16 0.157
+[bench] cublas       mlp_up    M=1    G=32      157.70 us   1489.9 GB/s  89.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=2    G=32      157.70 us   1490.3 GB/s  89.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=4    G=32      158.72 us   1481.5 GB/s  88.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=8    G=32      172.03 us   1368.4 GB/s  82.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=16   G=32      166.91 us   1413.5 GB/s  84.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=32   G=32      169.98 us   1394.1 GB/s  83.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=64   G=32      168.96 us   1415.0 GB/s  84.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=128  G=32      190.46 us   1277.2 GB/s  76.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=256  G=32      275.46 us    913.6 GB/s  54.8% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_up    M=1    G=32      156.67 us   1499.6 GB/s  89.9% peak speedup fp16 1.007 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=2    G=32      157.70 us   1490.3 GB/s  89.3% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=4    G=32      157.70 us   1491.1 GB/s  89.4% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=8    G=32      171.01 us   1376.6 GB/s  82.5% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=16   G=32      165.89 us   1422.2 GB/s  85.2% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=32   G=32      185.34 us   1278.6 GB/s  76.6% peak speedup fp16 0.917 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=64   G=32      167.94 us   1423.6 GB/s  85.3% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=128  G=32      252.93 us    961.8 GB/s  57.6% peak speedup fp16 0.753 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=256  G=32      324.61 us    775.3 GB/s  46.5% peak speedup fp16 0.849 bf16 1.0
+[bench] cuda_kernel  mlp_up    M=1    G=32       72.70 us    909.5 GB/s  54.5% peak speedup fp16 2.169 bf16 2.155
+[bench] cuda_kernel  mlp_up    M=2    G=32      126.98 us    521.3 GB/s  31.2% peak speedup fp16 1.242 bf16 1.242
+[bench] cuda_kernel  mlp_up    M=4    G=32      232.45 us    285.3 GB/s  17.1% peak speedup fp16 0.683 bf16 0.678
+[bench] cuda_kernel  mlp_up    M=8    G=32      442.37 us    150.5 GB/s   9.0% peak speedup fp16 0.389 bf16 0.387
+[bench] cuda_kernel  mlp_up    M=16   G=32      872.45 us     76.9 GB/s   4.6% peak speedup fp16 0.191 bf16 0.19
+[bench] cuda_kernel  mlp_up    M=32   G=32     1715.20 us     39.7 GB/s   2.4% peak speedup fp16 0.099 bf16 0.108
+[bench] cuda_kernel  mlp_up    M=64   G=32     3399.68 us     20.7 GB/s   1.2% peak speedup fp16 0.05 bf16 0.049
+[bench] cuda_kernel  mlp_up    M=128  G=32     6779.90 us     11.0 GB/s   0.7% peak speedup fp16 0.028 bf16 0.037
+[bench] cuda_kernel  mlp_up    M=256  G=32    13537.28 us      6.1 GB/s   0.4% peak speedup fp16 0.02 bf16 0.024
+[bench] marlin       mlp_up    M=1    G=32       53.25 us   1241.8 GB/s  74.4% peak speedup fp16 2.962 bf16 2.942
+[bench] marlin       mlp_up    M=2    G=32       53.25 us   1243.1 GB/s  74.5% peak speedup fp16 2.962 bf16 2.962
+[bench] marlin       mlp_up    M=4    G=32       53.25 us   1245.5 GB/s  74.7% peak speedup fp16 2.981 bf16 2.962
+[bench] marlin       mlp_up    M=8    G=32       54.27 us   1226.9 GB/s  73.5% peak speedup fp16 3.17 bf16 3.151
+[bench] marlin       mlp_up    M=16   G=32       57.34 us   1170.3 GB/s  70.1% peak speedup fp16 2.911 bf16 2.893
+[bench] marlin       mlp_up    M=32   G=32       62.46 us   1091.1 GB/s  65.4% peak speedup fp16 2.721 bf16 2.967
+[bench] marlin       mlp_up    M=64   G=32       96.26 us    729.9 GB/s  43.7% peak speedup fp16 1.755 bf16 1.745
+[bench] marlin       mlp_up    M=128  G=32      169.98 us    438.0 GB/s  26.3% peak speedup fp16 1.12 bf16 1.488
+[bench] marlin       mlp_up    M=256  G=32      321.54 us    257.6 GB/s  15.4% peak speedup fp16 0.857 bf16 1.01
+[bench] torchao      mlp_up    M=1    G=32       63.49 us   1041.5 GB/s  62.4% peak speedup fp16 2.484 bf16 2.468
+[bench] torchao      mlp_up    M=2    G=32       65.54 us   1010.0 GB/s  60.5% peak speedup fp16 2.406 bf16 2.406
+[bench] torchao      mlp_up    M=4    G=32       80.90 us    819.8 GB/s  49.1% peak speedup fp16 1.962 bf16 1.949
+[bench] torchao      mlp_up    M=8    G=32      129.02 us    516.1 GB/s  30.9% peak speedup fp16 1.333 bf16 1.325
+[bench] torchao      mlp_up    M=16   G=32      218.11 us    307.7 GB/s  18.4% peak speedup fp16 0.765 bf16 0.761
+[bench] torchao      mlp_up    M=32   G=32      470.02 us    145.0 GB/s   8.7% peak speedup fp16 0.362 bf16 0.394
+[bench] torchao      mlp_up    M=64   G=32      831.49 us     84.5 GB/s   5.1% peak speedup fp16 0.203 bf16 0.202
+[bench] torchao      mlp_up    M=128  G=32     1650.69 us     45.1 GB/s   2.7% peak speedup fp16 0.115 bf16 0.153
+[bench] torchao      mlp_up    M=256  G=32     3287.04 us     25.2 GB/s   1.5% peak speedup fp16 0.084 bf16 0.099
+[bench] triton_kernel mlp_up    M=1    G=32      149.50 us    442.3 GB/s  26.5% peak speedup fp16 1.055 bf16 1.048
+[bench] triton_kernel mlp_up    M=2    G=32      156.67 us    422.5 GB/s  25.3% peak speedup fp16 1.007 bf16 1.007
+[bench] triton_kernel mlp_up    M=4    G=32      165.89 us    399.8 GB/s  24.0% peak speedup fp16 0.957 bf16 0.951
+[bench] triton_kernel mlp_up    M=8    G=32      179.71 us    370.5 GB/s  22.2% peak speedup fp16 0.957 bf16 0.952
+[bench] triton_kernel mlp_up    M=16   G=32      240.64 us    278.9 GB/s  16.7% peak speedup fp16 0.694 bf16 0.689
+[bench] triton_kernel mlp_up    M=32   G=32      666.62 us    102.2 GB/s   6.1% peak speedup fp16 0.255 bf16 0.278
+[bench] triton_kernel mlp_up    M=64   G=32     1292.29 us     54.4 GB/s   3.3% peak speedup fp16 0.131 bf16 0.13
+[bench] triton_kernel mlp_up    M=128  G=32     2281.47 us     32.6 GB/s   2.0% peak speedup fp16 0.083 bf16 0.111
+[bench] triton_kernel mlp_up    M=256  G=32     4253.70 us     19.5 GB/s   1.2% peak speedup fp16 0.065 bf16 0.076
+[bench] triton_kernel_v2 mlp_up    M=1    G=32      157.70 us    419.3 GB/s  25.1% peak speedup fp16 1.0 bf16 0.994
+[bench] triton_kernel_v2 mlp_up    M=2    G=32      165.89 us    399.0 GB/s  23.9% peak speedup fp16 0.951 bf16 0.951
+[bench] triton_kernel_v2 mlp_up    M=4    G=32      171.01 us    387.8 GB/s  23.2% peak speedup fp16 0.928 bf16 0.922
+[bench] triton_kernel_v2 mlp_up    M=8    G=32      190.46 us    349.6 GB/s  21.0% peak speedup fp16 0.903 bf16 0.898
+[bench] triton_kernel_v2 mlp_up    M=16   G=32      240.64 us    278.9 GB/s  16.7% peak speedup fp16 0.694 bf16 0.689
+[bench] triton_kernel_v2 mlp_up    M=32   G=32      657.41 us    103.7 GB/s   6.2% peak speedup fp16 0.259 bf16 0.282
+[bench] triton_kernel_v2 mlp_up    M=64   G=32     1264.64 us     55.6 GB/s   3.3% peak speedup fp16 0.134 bf16 0.133
+[bench] triton_kernel_v2 mlp_up    M=128  G=32     2224.13 us     33.5 GB/s   2.0% peak speedup fp16 0.086 bf16 0.114
+[bench] triton_kernel_v2 mlp_up    M=256  G=32     4124.16 us     20.1 GB/s   1.2% peak speedup fp16 0.067 bf16 0.079
+[bench] triton_kernel_v2_tuned mlp_up    M=1    G=32      164.86 us    401.1 GB/s  24.0% peak speedup fp16 0.957 bf16 0.95
+[bench] triton_kernel_v2_tuned mlp_up    M=2    G=32      171.01 us    387.1 GB/s  23.2% peak speedup fp16 0.922 bf16 0.922
+[bench] triton_kernel_v2_tuned mlp_up    M=4    G=32      175.10 us    378.8 GB/s  22.7% peak speedup fp16 0.906 bf16 0.901
+[bench] triton_kernel_v2_tuned mlp_up    M=8    G=32      180.22 us    369.5 GB/s  22.1% peak speedup fp16 0.955 bf16 0.949
+[bench] triton_kernel_v2_tuned mlp_up    M=16   G=32      216.06 us    310.6 GB/s  18.6% peak speedup fp16 0.773 bf16 0.768
+[bench] triton_kernel_v2_tuned mlp_up    M=32   G=32      392.19 us    173.8 GB/s  10.4% peak speedup fp16 0.433 bf16 0.473
+[bench] triton_kernel_v2_tuned mlp_up    M=64   G=32      621.57 us    113.0 GB/s   6.8% peak speedup fp16 0.272 bf16 0.27
+[bench] triton_kernel_v2_tuned mlp_up    M=128  G=32     1086.46 us     68.5 GB/s   4.1% peak speedup fp16 0.175 bf16 0.233
+[bench] triton_kernel_v2_tuned mlp_up    M=256  G=32     2020.86 us     41.0 GB/s   2.5% peak speedup fp16 0.136 bf16 0.161
+[bench] cublas       mlp_down  M=1    G=32       83.97 us   1399.1 GB/s  83.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=2    G=32       86.02 us   1366.2 GB/s  81.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=4    G=32       86.02 us   1367.0 GB/s  81.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=8    G=32       84.99 us   1385.3 GB/s  83.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=16   G=32       86.02 us   1372.2 GB/s  82.2% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=32   G=32       83.97 us   1412.7 GB/s  84.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=64   G=32       86.02 us   1392.8 GB/s  83.5% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=128  G=32      104.45 us   1169.6 GB/s  70.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=256  G=32      138.24 us    917.8 GB/s  55.0% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_down  M=1    G=32       83.97 us   1399.1 GB/s  83.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=2    G=32       86.02 us   1366.2 GB/s  81.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=4    G=32       84.99 us   1383.5 GB/s  82.9% peak speedup fp16 1.012 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=8    G=32       84.99 us   1385.3 GB/s  83.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=16   G=32       85.50 us   1380.4 GB/s  82.7% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=32   G=32       86.02 us   1379.0 GB/s  82.7% peak speedup fp16 0.976 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=64   G=32       86.02 us   1392.8 GB/s  83.5% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=128  G=32       90.11 us   1355.6 GB/s  81.3% peak speedup fp16 1.159 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=256  G=32      138.24 us    917.8 GB/s  55.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cuda_kernel  mlp_down  M=1    G=32       44.03 us    751.0 GB/s  45.0% peak speedup fp16 1.907 bf16 1.907
+[bench] cuda_kernel  mlp_down  M=2    G=32       90.11 us    367.4 GB/s  22.0% peak speedup fp16 0.955 bf16 0.955
+[bench] cuda_kernel  mlp_down  M=4    G=32      155.65 us    213.2 GB/s  12.8% peak speedup fp16 0.553 bf16 0.546
+[bench] cuda_kernel  mlp_down  M=8    G=32      301.06 us    110.7 GB/s   6.6% peak speedup fp16 0.282 bf16 0.282
+[bench] cuda_kernel  mlp_down  M=16   G=32      496.64 us     67.7 GB/s   4.1% peak speedup fp16 0.173 bf16 0.172
+[bench] cuda_kernel  mlp_down  M=32   G=32      965.63 us     35.4 GB/s   2.1% peak speedup fp16 0.087 bf16 0.089
+[bench] cuda_kernel  mlp_down  M=64   G=32     1836.03 us     19.3 GB/s   1.2% peak speedup fp16 0.047 bf16 0.047
+[bench] cuda_kernel  mlp_down  M=128  G=32     3648.51 us     10.3 GB/s   0.6% peak speedup fp16 0.029 bf16 0.025
+[bench] cuda_kernel  mlp_down  M=256  G=32     7258.11 us      5.9 GB/s   0.4% peak speedup fp16 0.019 bf16 0.019
+[bench] marlin       mlp_down  M=1    G=32       31.74 us   1041.7 GB/s  62.4% peak speedup fp16 2.645 bf16 2.645
+[bench] marlin       mlp_down  M=2    G=32       31.74 us   1042.8 GB/s  62.5% peak speedup fp16 2.71 bf16 2.71
+[bench] marlin       mlp_down  M=4    G=32       31.74 us   1045.2 GB/s  62.6% peak speedup fp16 2.71 bf16 2.677
+[bench] marlin       mlp_down  M=8    G=32       31.74 us   1049.8 GB/s  62.9% peak speedup fp16 2.677 bf16 2.677
+[bench] marlin       mlp_down  M=16   G=32       33.79 us    994.9 GB/s  59.6% peak speedup fp16 2.545 bf16 2.53
+[bench] marlin       mlp_down  M=32   G=32       44.03 us    776.9 GB/s  46.6% peak speedup fp16 1.907 bf16 1.953
+[bench] marlin       mlp_down  M=64   G=32       70.66 us    500.9 GB/s  30.0% peak speedup fp16 1.217 bf16 1.217
+[bench] marlin       mlp_down  M=128  G=32       98.30 us    384.0 GB/s  23.0% peak speedup fp16 1.062 bf16 0.917
+[bench] marlin       mlp_down  M=256  G=32      161.79 us    262.5 GB/s  15.7% peak speedup fp16 0.854 bf16 0.854
+[bench] torchao      mlp_down  M=1    G=32       43.01 us    768.9 GB/s  46.1% peak speedup fp16 1.952 bf16 1.952
+[bench] torchao      mlp_down  M=2    G=32       44.03 us    751.8 GB/s  45.1% peak speedup fp16 1.953 bf16 1.953
+[bench] torchao      mlp_down  M=4    G=32       53.25 us    623.1 GB/s  37.3% peak speedup fp16 1.615 bf16 1.596
+[bench] torchao      mlp_down  M=8    G=32       82.94 us    401.8 GB/s  24.1% peak speedup fp16 1.025 bf16 1.025
+[bench] torchao      mlp_down  M=16   G=32      133.12 us    252.6 GB/s  15.1% peak speedup fp16 0.646 bf16 0.642
+[bench] torchao      mlp_down  M=32   G=32      242.69 us    141.0 GB/s   8.4% peak speedup fp16 0.346 bf16 0.354
+[bench] torchao      mlp_down  M=64   G=32      447.49 us     79.1 GB/s   4.7% peak speedup fp16 0.192 bf16 0.192
+[bench] torchao      mlp_down  M=128  G=32      870.40 us     43.4 GB/s   2.6% peak speedup fp16 0.12 bf16 0.104
+[bench] torchao      mlp_down  M=256  G=32     1701.89 us     25.0 GB/s   1.5% peak speedup fp16 0.081 bf16 0.081
+[bench] triton_kernel mlp_down  M=1    G=32      437.25 us     75.6 GB/s   4.5% peak speedup fp16 0.192 bf16 0.192
+[bench] triton_kernel mlp_down  M=2    G=32      439.81 us     75.3 GB/s   4.5% peak speedup fp16 0.196 bf16 0.196
+[bench] triton_kernel mlp_down  M=4    G=32      452.61 us     73.3 GB/s   4.4% peak speedup fp16 0.19 bf16 0.188
+[bench] triton_kernel mlp_down  M=8    G=32      473.09 us     70.4 GB/s   4.2% peak speedup fp16 0.18 bf16 0.18
+[bench] triton_kernel mlp_down  M=16   G=32      515.07 us     65.3 GB/s   3.9% peak speedup fp16 0.167 bf16 0.166
+[bench] triton_kernel mlp_down  M=32   G=32      701.44 us     48.8 GB/s   2.9% peak speedup fp16 0.12 bf16 0.123
+[bench] triton_kernel mlp_down  M=64   G=32     1341.44 us     26.4 GB/s   1.6% peak speedup fp16 0.064 bf16 0.064
+[bench] triton_kernel mlp_down  M=128  G=32     2069.50 us     18.2 GB/s   1.1% peak speedup fp16 0.05 bf16 0.044
+[bench] triton_kernel mlp_down  M=256  G=32     2878.98 us     14.8 GB/s   0.9% peak speedup fp16 0.048 bf16 0.048
+[bench] triton_kernel_v2 mlp_down  M=1    G=32       89.09 us    371.2 GB/s  22.2% peak speedup fp16 0.943 bf16 0.943
+[bench] triton_kernel_v2 mlp_down  M=2    G=32       90.11 us    367.4 GB/s  22.0% peak speedup fp16 0.955 bf16 0.955
+[bench] triton_kernel_v2 mlp_down  M=4    G=32       92.16 us    360.0 GB/s  21.6% peak speedup fp16 0.933 bf16 0.922
+[bench] triton_kernel_v2 mlp_down  M=8    G=32       97.28 us    342.6 GB/s  20.5% peak speedup fp16 0.874 bf16 0.874
+[bench] triton_kernel_v2 mlp_down  M=16   G=32      119.81 us    280.6 GB/s  16.8% peak speedup fp16 0.718 bf16 0.714
+[bench] triton_kernel_v2 mlp_down  M=32   G=32      305.15 us    112.1 GB/s   6.7% peak speedup fp16 0.275 bf16 0.282
+[bench] triton_kernel_v2 mlp_down  M=64   G=32      579.58 us     61.1 GB/s   3.7% peak speedup fp16 0.148 bf16 0.148
+[bench] triton_kernel_v2 mlp_down  M=128  G=32     1131.52 us     33.4 GB/s   2.0% peak speedup fp16 0.092 bf16 0.08
+[bench] triton_kernel_v2 mlp_down  M=256  G=32     2232.32 us     19.0 GB/s   1.1% peak speedup fp16 0.062 bf16 0.062
+[bench] triton_kernel_v2_tuned mlp_down  M=1    G=32       83.97 us    393.8 GB/s  23.6% peak speedup fp16 1.0 bf16 1.0
+[bench] triton_kernel_v2_tuned mlp_down  M=2    G=32       84.99 us    389.5 GB/s  23.3% peak speedup fp16 1.012 bf16 1.012
+[bench] triton_kernel_v2_tuned mlp_down  M=4    G=32       88.06 us    376.7 GB/s  22.6% peak speedup fp16 0.977 bf16 0.965
+[bench] triton_kernel_v2_tuned mlp_down  M=8    G=32       93.18 us    357.6 GB/s  21.4% peak speedup fp16 0.912 bf16 0.912
+[bench] triton_kernel_v2_tuned mlp_down  M=16   G=32      107.52 us    312.7 GB/s  18.7% peak speedup fp16 0.8 bf16 0.795
+[bench] triton_kernel_v2_tuned mlp_down  M=32   G=32      190.46 us    179.6 GB/s  10.8% peak speedup fp16 0.441 bf16 0.452
+[bench] triton_kernel_v2_tuned mlp_down  M=64   G=32      359.42 us     98.5 GB/s   5.9% peak speedup fp16 0.239 bf16 0.239
+[bench] triton_kernel_v2_tuned mlp_down  M=128  G=32      728.06 us     51.8 GB/s   3.1% peak speedup fp16 0.143 bf16 0.124
+[bench] triton_kernel_v2_tuned mlp_down  M=256  G=32     1361.41 us     31.2 GB/s   1.9% peak speedup fp16 0.102 bf16 0.102
+[bench] cublas       attn_qkv  M=1    G=64       41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=2    G=64       43.01 us   1171.2 GB/s  70.2% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=4    G=64       43.01 us   1172.2 GB/s  70.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=8    G=64       44.03 us   1146.8 GB/s  68.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=16   G=64       43.01 us   1177.9 GB/s  70.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=32   G=64       36.86 us   1383.1 GB/s  82.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=64   G=64       37.89 us   1363.0 GB/s  81.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=128  G=64       46.08 us   1149.2 GB/s  68.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=256  G=64       64.51 us    861.5 GB/s  51.6% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_qkv  M=1    G=64       41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=2    G=64       43.01 us   1171.2 GB/s  70.2% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=4    G=64       43.01 us   1172.2 GB/s  70.3% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=8    G=64       43.01 us   1174.1 GB/s  70.4% peak speedup fp16 1.024 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=16   G=64       43.01 us   1177.9 GB/s  70.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=32   G=64       38.91 us   1310.3 GB/s  78.5% peak speedup fp16 0.947 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=64   G=64       36.86 us   1400.9 GB/s  84.0% peak speedup fp16 1.028 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=128  G=64       47.10 us   1124.2 GB/s  67.4% peak speedup fp16 0.978 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=256  G=64       60.42 us    919.9 GB/s  55.1% peak speedup fp16 1.068 bf16 1.0
+[bench] cuda_kernel  attn_qkv  M=1    G=64       25.60 us    523.0 GB/s  31.4% peak speedup fp16 1.64 bf16 1.64
+[bench] cuda_kernel  attn_qkv  M=2    G=64       37.89 us    353.9 GB/s  21.2% peak speedup fp16 1.135 bf16 1.135
+[bench] cuda_kernel  attn_qkv  M=4    G=64       61.44 us    218.9 GB/s  13.1% peak speedup fp16 0.7 bf16 0.7
+[bench] cuda_kernel  attn_qkv  M=8    G=64      113.66 us    119.1 GB/s   7.1% peak speedup fp16 0.387 bf16 0.378
+[bench] cuda_kernel  attn_qkv  M=16   G=64      202.75 us     67.6 GB/s   4.0% peak speedup fp16 0.212 bf16 0.212
+[bench] cuda_kernel  attn_qkv  M=32   G=64      384.00 us     36.5 GB/s   2.2% peak speedup fp16 0.096 bf16 0.101
+[bench] cuda_kernel  attn_qkv  M=64   G=64      754.69 us     19.5 GB/s   1.2% peak speedup fp16 0.05 bf16 0.049
+[bench] cuda_kernel  attn_qkv  M=128  G=64     1489.92 us     10.7 GB/s   0.6% peak speedup fp16 0.031 bf16 0.032
+[bench] cuda_kernel  attn_qkv  M=256  G=64     2959.36 us      6.3 GB/s   0.4% peak speedup fp16 0.022 bf16 0.02
+[bench] marlin       attn_qkv  M=1    G=64       18.43 us    726.4 GB/s  43.5% peak speedup fp16 2.278 bf16 2.278
+[bench] marlin       attn_qkv  M=2    G=64       18.43 us    727.6 GB/s  43.6% peak speedup fp16 2.333 bf16 2.333
+[bench] marlin       attn_qkv  M=4    G=64       18.43 us    729.8 GB/s  43.7% peak speedup fp16 2.333 bf16 2.333
+[bench] marlin       attn_qkv  M=8    G=64       18.43 us    734.2 GB/s  44.0% peak speedup fp16 2.389 bf16 2.333
+[bench] marlin       attn_qkv  M=16   G=64       20.48 us    668.8 GB/s  40.1% peak speedup fp16 2.1 bf16 2.1
+[bench] marlin       attn_qkv  M=32   G=64       26.62 us    526.8 GB/s  31.6% peak speedup fp16 1.385 bf16 1.462
+[bench] marlin       attn_qkv  M=64   G=64       41.98 us    349.7 GB/s  21.0% peak speedup fp16 0.902 bf16 0.878
+[bench] marlin       attn_qkv  M=128  G=64       53.25 us    300.3 GB/s  18.0% peak speedup fp16 0.865 bf16 0.885
+[bench] marlin       attn_qkv  M=256  G=64       81.92 us    227.2 GB/s  13.6% peak speedup fp16 0.788 bf16 0.738
+[bench] torchao      attn_qkv  M=1    G=64       19.46 us    688.2 GB/s  41.3% peak speedup fp16 2.158 bf16 2.158
+[bench] torchao      attn_qkv  M=2    G=64       20.48 us    654.8 GB/s  39.2% peak speedup fp16 2.1 bf16 2.1
+[bench] torchao      attn_qkv  M=4    G=64       24.58 us    547.3 GB/s  32.8% peak speedup fp16 1.75 bf16 1.75
+[bench] torchao      attn_qkv  M=8    G=64       35.84 us    377.6 GB/s  22.6% peak speedup fp16 1.229 bf16 1.2
+[bench] torchao      attn_qkv  M=16   G=64       56.32 us    243.2 GB/s  14.6% peak speedup fp16 0.764 bf16 0.764
+[bench] torchao      attn_qkv  M=32   G=64      103.42 us    135.6 GB/s   8.1% peak speedup fp16 0.356 bf16 0.376
+[bench] torchao      attn_qkv  M=64   G=64      185.34 us     79.2 GB/s   4.7% peak speedup fp16 0.204 bf16 0.199
+[bench] torchao      attn_qkv  M=128  G=64      358.40 us     44.6 GB/s   2.7% peak speedup fp16 0.129 bf16 0.131
+[bench] torchao      attn_qkv  M=256  G=64      707.58 us     26.3 GB/s   1.6% peak speedup fp16 0.091 bf16 0.085
+[bench] triton_kernel attn_qkv  M=1    G=64       86.02 us    155.7 GB/s   9.3% peak speedup fp16 0.488 bf16 0.488
+[bench] triton_kernel attn_qkv  M=2    G=64       87.04 us    154.1 GB/s   9.2% peak speedup fp16 0.494 bf16 0.494
+[bench] triton_kernel attn_qkv  M=4    G=64       90.11 us    149.3 GB/s   8.9% peak speedup fp16 0.477 bf16 0.477
+[bench] triton_kernel attn_qkv  M=8    G=64       96.26 us    140.6 GB/s   8.4% peak speedup fp16 0.457 bf16 0.447
+[bench] triton_kernel attn_qkv  M=16   G=64      108.54 us    126.2 GB/s   7.6% peak speedup fp16 0.396 bf16 0.396
+[bench] triton_kernel attn_qkv  M=32   G=64      181.25 us     77.4 GB/s   4.6% peak speedup fp16 0.203 bf16 0.215
+[bench] triton_kernel attn_qkv  M=64   G=64      329.73 us     44.5 GB/s   2.7% peak speedup fp16 0.115 bf16 0.112
+[bench] triton_kernel attn_qkv  M=128  G=64      561.15 us     28.5 GB/s   1.7% peak speedup fp16 0.082 bf16 0.084
+[bench] triton_kernel attn_qkv  M=256  G=64     1021.95 us     18.2 GB/s   1.1% peak speedup fp16 0.063 bf16 0.059
+[bench] triton_kernel_v2 attn_qkv  M=1    G=64       40.96 us    326.9 GB/s  19.6% peak speedup fp16 1.025 bf16 1.025
+[bench] triton_kernel_v2 attn_qkv  M=2    G=64       40.96 us    327.4 GB/s  19.6% peak speedup fp16 1.05 bf16 1.05
+[bench] triton_kernel_v2 attn_qkv  M=4    G=64       44.03 us    305.5 GB/s  18.3% peak speedup fp16 0.977 bf16 0.977
+[bench] triton_kernel_v2 attn_qkv  M=8    G=64       49.15 us    275.3 GB/s  16.5% peak speedup fp16 0.896 bf16 0.875
+[bench] triton_kernel_v2 attn_qkv  M=16   G=64       65.02 us    210.6 GB/s  12.6% peak speedup fp16 0.661 bf16 0.661
+[bench] triton_kernel_v2 attn_qkv  M=32   G=64      145.41 us     96.5 GB/s   5.8% peak speedup fp16 0.254 bf16 0.268
+[bench] triton_kernel_v2 attn_qkv  M=64   G=64      264.19 us     55.6 GB/s   3.3% peak speedup fp16 0.143 bf16 0.14
+[bench] triton_kernel_v2 attn_qkv  M=128  G=64      501.76 us     31.9 GB/s   1.9% peak speedup fp16 0.092 bf16 0.094
+[bench] triton_kernel_v2 attn_qkv  M=256  G=64      976.90 us     19.1 GB/s   1.1% peak speedup fp16 0.066 bf16 0.062
+[bench] triton_kernel_v2_tuned attn_qkv  M=1    G=64       36.86 us    363.2 GB/s  21.8% peak speedup fp16 1.139 bf16 1.139
+[bench] triton_kernel_v2_tuned attn_qkv  M=2    G=64       37.89 us    353.9 GB/s  21.2% peak speedup fp16 1.135 bf16 1.135
+[bench] triton_kernel_v2_tuned attn_qkv  M=4    G=64       38.91 us    345.7 GB/s  20.7% peak speedup fp16 1.105 bf16 1.105
+[bench] triton_kernel_v2_tuned attn_qkv  M=8    G=64       41.98 us    322.3 GB/s  19.3% peak speedup fp16 1.049 bf16 1.024
+[bench] triton_kernel_v2_tuned attn_qkv  M=16   G=64       52.22 us    262.3 GB/s  15.7% peak speedup fp16 0.824 bf16 0.824
+[bench] triton_kernel_v2_tuned attn_qkv  M=32   G=64       79.87 us    175.6 GB/s  10.5% peak speedup fp16 0.462 bf16 0.487
+[bench] triton_kernel_v2_tuned attn_qkv  M=64   G=64      138.24 us    106.2 GB/s   6.4% peak speedup fp16 0.274 bf16 0.267
+[bench] triton_kernel_v2_tuned attn_qkv  M=128  G=64      254.98 us     62.7 GB/s   3.8% peak speedup fp16 0.181 bf16 0.185
+[bench] triton_kernel_v2_tuned attn_qkv  M=256  G=64      472.06 us     39.4 GB/s   2.4% peak speedup fp16 0.137 bf16 0.128
+[bench] cublas       attn_out  M=1    G=64       26.62 us   1260.9 GB/s  75.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=2    G=64       26.62 us   1261.5 GB/s  75.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=4    G=64       26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=8    G=64       26.62 us   1265.2 GB/s  75.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=16   G=64       26.62 us   1270.2 GB/s  76.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=32   G=64       27.65 us   1232.6 GB/s  73.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=64   G=64       27.65 us   1251.6 GB/s  75.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=128  G=64       34.82 us   1024.0 GB/s  61.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=256  G=64       54.27 us    695.5 GB/s  41.7% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_out  M=1    G=64       26.62 us   1260.9 GB/s  75.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=2    G=64       26.62 us   1261.5 GB/s  75.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=4    G=64       26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=8    G=64       26.62 us   1265.2 GB/s  75.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=16   G=64       26.62 us   1270.2 GB/s  76.1% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=32   G=64       26.62 us   1280.0 GB/s  76.7% peak speedup fp16 1.038 bf16 1.0
+[bench] cublas_bf16  attn_out  M=64   G=64       27.65 us   1251.6 GB/s  75.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=128  G=64       36.86 us    967.1 GB/s  58.0% peak speedup fp16 0.944 bf16 1.0
+[bench] cublas_bf16  attn_out  M=256  G=64       58.37 us    646.7 GB/s  38.8% peak speedup fp16 0.93 bf16 1.0
+[bench] cuda_kernel  attn_out  M=1    G=64       17.41 us    512.9 GB/s  30.7% peak speedup fp16 1.529 bf16 1.529
+[bench] cuda_kernel  attn_out  M=2    G=64       30.72 us    291.2 GB/s  17.5% peak speedup fp16 0.867 bf16 0.867
+[bench] cuda_kernel  attn_out  M=4    G=64       48.13 us    186.6 GB/s  11.2% peak speedup fp16 0.553 bf16 0.553
+[bench] cuda_kernel  attn_out  M=8    G=64       87.04 us    103.9 GB/s   6.2% peak speedup fp16 0.306 bf16 0.306
+[bench] cuda_kernel  attn_out  M=16   G=64      144.38 us     63.5 GB/s   3.8% peak speedup fp16 0.184 bf16 0.184
+[bench] cuda_kernel  attn_out  M=32   G=64      269.31 us     35.0 GB/s   2.1% peak speedup fp16 0.103 bf16 0.099
+[bench] cuda_kernel  attn_out  M=64   G=64      517.12 us     19.3 GB/s   1.2% peak speedup fp16 0.053 bf16 0.053
+[bench] cuda_kernel  attn_out  M=128  G=64     1015.81 us     10.8 GB/s   0.6% peak speedup fp16 0.034 bf16 0.036
+[bench] cuda_kernel  attn_out  M=256  G=64     2008.06 us      6.5 GB/s   0.4% peak speedup fp16 0.027 bf16 0.029
+[bench] marlin       attn_out  M=1    G=64       17.41 us    512.9 GB/s  30.7% peak speedup fp16 1.529 bf16 1.529
+[bench] marlin       attn_out  M=2    G=64       17.41 us    513.9 GB/s  30.8% peak speedup fp16 1.529 bf16 1.529
+[bench] marlin       attn_out  M=4    G=64       17.41 us    515.8 GB/s  30.9% peak speedup fp16 1.529 bf16 1.529
+[bench] marlin       attn_out  M=8    G=64       17.41 us    519.5 GB/s  31.1% peak speedup fp16 1.529 bf16 1.529
+[bench] marlin       attn_out  M=16   G=64       19.46 us    471.6 GB/s  28.3% peak speedup fp16 1.368 bf16 1.368
+[bench] marlin       attn_out  M=32   G=64       21.50 us    438.9 GB/s  26.3% peak speedup fp16 1.286 bf16 1.238
+[bench] marlin       attn_out  M=64   G=64       34.82 us    286.1 GB/s  17.1% peak speedup fp16 0.794 bf16 0.794
+[bench] marlin       attn_out  M=128  G=64       47.10 us    233.7 GB/s  14.0% peak speedup fp16 0.739 bf16 0.783
+[bench] marlin       attn_out  M=256  G=64       60.42 us    216.9 GB/s  13.0% peak speedup fp16 0.898 bf16 0.966
+[bench] torchao      attn_out  M=1    G=64       16.38 us    545.0 GB/s  32.7% peak speedup fp16 1.625 bf16 1.625
+[bench] torchao      attn_out  M=2    G=64       17.41 us    513.9 GB/s  30.8% peak speedup fp16 1.529 bf16 1.529
+[bench] torchao      attn_out  M=4    G=64       21.50 us    417.5 GB/s  25.0% peak speedup fp16 1.238 bf16 1.238
+[bench] torchao      attn_out  M=8    G=64       31.74 us    284.9 GB/s  17.1% peak speedup fp16 0.839 bf16 0.839
+[bench] torchao      attn_out  M=16   G=64       44.03 us    208.4 GB/s  12.5% peak speedup fp16 0.605 bf16 0.605
+[bench] torchao      attn_out  M=32   G=64       68.61 us    137.6 GB/s   8.2% peak speedup fp16 0.403 bf16 0.388
+[bench] torchao      attn_out  M=64   G=64      124.93 us     79.7 GB/s   4.8% peak speedup fp16 0.221 bf16 0.221
+[bench] torchao      attn_out  M=128  G=64      241.66 us     45.6 GB/s   2.7% peak speedup fp16 0.144 bf16 0.153
+[bench] torchao      attn_out  M=256  G=64      476.16 us     27.5 GB/s   1.6% peak speedup fp16 0.114 bf16 0.123
+[bench] triton_kernel attn_out  M=1    G=64       86.02 us    103.8 GB/s   6.2% peak speedup fp16 0.31 bf16 0.31
+[bench] triton_kernel attn_out  M=2    G=64       87.04 us    102.8 GB/s   6.2% peak speedup fp16 0.306 bf16 0.306
+[bench] triton_kernel attn_out  M=4    G=64       90.11 us     99.6 GB/s   6.0% peak speedup fp16 0.295 bf16 0.295
+[bench] triton_kernel attn_out  M=8    G=64       95.23 us     95.0 GB/s   5.7% peak speedup fp16 0.28 bf16 0.28
+[bench] triton_kernel attn_out  M=16   G=64      106.50 us     86.2 GB/s   5.2% peak speedup fp16 0.25 bf16 0.25
+[bench] triton_kernel attn_out  M=32   G=64      181.25 us     52.1 GB/s   3.1% peak speedup fp16 0.153 bf16 0.147
+[bench] triton_kernel attn_out  M=64   G=64      329.73 us     30.2 GB/s   1.8% peak speedup fp16 0.084 bf16 0.084
+[bench] triton_kernel attn_out  M=128  G=64      562.18 us     19.6 GB/s   1.2% peak speedup fp16 0.062 bf16 0.066
+[bench] triton_kernel attn_out  M=256  G=64      796.67 us     16.5 GB/s   1.0% peak speedup fp16 0.068 bf16 0.073
+[bench] triton_kernel_v2 attn_out  M=1    G=64       30.72 us    290.7 GB/s  17.4% peak speedup fp16 0.867 bf16 0.867
+[bench] triton_kernel_v2 attn_out  M=2    G=64       30.72 us    291.2 GB/s  17.5% peak speedup fp16 0.867 bf16 0.867
+[bench] triton_kernel_v2 attn_out  M=4    G=64       32.77 us    274.0 GB/s  16.4% peak speedup fp16 0.812 bf16 0.812
+[bench] triton_kernel_v2 attn_out  M=8    G=64       35.84 us    252.3 GB/s  15.1% peak speedup fp16 0.743 bf16 0.743
+[bench] triton_kernel_v2 attn_out  M=16   G=64       44.03 us    208.4 GB/s  12.5% peak speedup fp16 0.605 bf16 0.605
+[bench] triton_kernel_v2 attn_out  M=32   G=64       97.28 us     97.0 GB/s   5.8% peak speedup fp16 0.284 bf16 0.274
+[bench] triton_kernel_v2 attn_out  M=64   G=64      177.15 us     56.2 GB/s   3.4% peak speedup fp16 0.156 bf16 0.156
+[bench] triton_kernel_v2 attn_out  M=128  G=64      330.75 us     33.3 GB/s   2.0% peak speedup fp16 0.105 bf16 0.111
+[bench] triton_kernel_v2 attn_out  M=256  G=64      635.90 us     20.6 GB/s   1.2% peak speedup fp16 0.085 bf16 0.092
+[bench] triton_kernel_v2_tuned attn_out  M=1    G=64       29.70 us    300.7 GB/s  18.0% peak speedup fp16 0.897 bf16 0.897
+[bench] triton_kernel_v2_tuned attn_out  M=2    G=64       30.72 us    291.2 GB/s  17.5% peak speedup fp16 0.867 bf16 0.867
+[bench] triton_kernel_v2_tuned attn_out  M=4    G=64       31.74 us    282.8 GB/s  17.0% peak speedup fp16 0.839 bf16 0.839
+[bench] triton_kernel_v2_tuned attn_out  M=8    G=64       34.82 us    259.8 GB/s  15.6% peak speedup fp16 0.765 bf16 0.765
+[bench] triton_kernel_v2_tuned attn_out  M=16   G=64       41.98 us    218.5 GB/s  13.1% peak speedup fp16 0.634 bf16 0.634
+[bench] triton_kernel_v2_tuned attn_out  M=32   G=64       64.51 us    146.3 GB/s   8.8% peak speedup fp16 0.429 bf16 0.413
+[bench] triton_kernel_v2_tuned attn_out  M=64   G=64      108.54 us     91.8 GB/s   5.5% peak speedup fp16 0.255 bf16 0.255
+[bench] triton_kernel_v2_tuned attn_out  M=128  G=64      196.61 us     56.0 GB/s   3.4% peak speedup fp16 0.177 bf16 0.188
+[bench] triton_kernel_v2_tuned attn_out  M=256  G=64      322.05 us     40.7 GB/s   2.4% peak speedup fp16 0.169 bf16 0.181
+[bench] cublas       mlp_up    M=1    G=64      157.70 us   1489.9 GB/s  89.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=2    G=64      158.72 us   1480.7 GB/s  88.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=4    G=64      158.72 us   1481.5 GB/s  88.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=8    G=64      172.03 us   1368.4 GB/s  82.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=16   G=64      166.91 us   1413.5 GB/s  84.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=32   G=64      169.98 us   1394.1 GB/s  83.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=64   G=64      168.96 us   1415.0 GB/s  84.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=128  G=64      190.46 us   1277.2 GB/s  76.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=256  G=64      275.46 us    913.6 GB/s  54.8% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_up    M=1    G=64      157.70 us   1489.9 GB/s  89.3% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=2    G=64      157.70 us   1490.3 GB/s  89.3% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=4    G=64      158.72 us   1481.5 GB/s  88.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=8    G=64      171.01 us   1376.6 GB/s  82.5% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=16   G=64      165.89 us   1422.2 GB/s  85.2% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=32   G=64      185.34 us   1278.6 GB/s  76.6% peak speedup fp16 0.917 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=64   G=64      168.96 us   1415.0 GB/s  84.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=128  G=64      251.90 us    965.7 GB/s  57.9% peak speedup fp16 0.756 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=256  G=64      324.61 us    775.3 GB/s  46.5% peak speedup fp16 0.849 bf16 1.0
+[bench] cuda_kernel  mlp_up    M=1    G=64       71.68 us    871.3 GB/s  52.2% peak speedup fp16 2.2 bf16 2.2
+[bench] cuda_kernel  mlp_up    M=2    G=64      126.98 us    492.4 GB/s  29.5% peak speedup fp16 1.25 bf16 1.242
+[bench] cuda_kernel  mlp_up    M=4    G=64      233.47 us    268.4 GB/s  16.1% peak speedup fp16 0.68 bf16 0.68
+[bench] cuda_kernel  mlp_up    M=8    G=64      441.34 us    142.6 GB/s   8.5% peak speedup fp16 0.39 bf16 0.387
+[bench] cuda_kernel  mlp_up    M=16   G=64      870.40 us     72.9 GB/s   4.4% peak speedup fp16 0.192 bf16 0.191
+[bench] cuda_kernel  mlp_up    M=32   G=64     1712.13 us     37.7 GB/s   2.3% peak speedup fp16 0.099 bf16 0.108
+[bench] cuda_kernel  mlp_up    M=64   G=64     3401.73 us     19.6 GB/s   1.2% peak speedup fp16 0.05 bf16 0.05
+[bench] cuda_kernel  mlp_up    M=128  G=64     6772.74 us     10.5 GB/s   0.6% peak speedup fp16 0.028 bf16 0.037
+[bench] cuda_kernel  mlp_up    M=256  G=64    13524.99 us      5.9 GB/s   0.4% peak speedup fp16 0.02 bf16 0.024
+[bench] marlin       mlp_up    M=1    G=64       51.20 us   1219.8 GB/s  73.1% peak speedup fp16 3.08 bf16 3.08
+[bench] marlin       mlp_up    M=2    G=64       51.20 us   1221.1 GB/s  73.2% peak speedup fp16 3.1 bf16 3.08
+[bench] marlin       mlp_up    M=4    G=64       51.20 us   1223.7 GB/s  73.3% peak speedup fp16 3.1 bf16 3.1
+[bench] marlin       mlp_up    M=8    G=64       51.20 us   1228.8 GB/s  73.7% peak speedup fp16 3.36 bf16 3.34
+[bench] marlin       mlp_up    M=16   G=64       55.30 us   1147.3 GB/s  68.8% peak speedup fp16 3.019 bf16 3.0
+[bench] marlin       mlp_up    M=32   G=64       62.46 us   1032.4 GB/s  61.9% peak speedup fp16 2.721 bf16 2.967
+[bench] marlin       mlp_up    M=64   G=64       96.26 us    691.7 GB/s  41.5% peak speedup fp16 1.755 bf16 1.755
+[bench] marlin       mlp_up    M=128  G=64      171.01 us    413.9 GB/s  24.8% peak speedup fp16 1.114 bf16 1.473
+[bench] marlin       mlp_up    M=256  G=64      322.56 us    245.4 GB/s  14.7% peak speedup fp16 0.854 bf16 1.006
+[bench] torchao      mlp_up    M=1    G=64       60.42 us   1033.8 GB/s  62.0% peak speedup fp16 2.61 bf16 2.61
+[bench] torchao      mlp_up    M=2    G=64       61.44 us   1017.6 GB/s  61.0% peak speedup fp16 2.583 bf16 2.567
+[bench] torchao      mlp_up    M=4    G=64       78.85 us    794.6 GB/s  47.6% peak speedup fp16 2.013 bf16 2.013
+[bench] torchao      mlp_up    M=8    G=64      126.98 us    495.5 GB/s  29.7% peak speedup fp16 1.355 bf16 1.347
+[bench] torchao      mlp_up    M=16   G=64      216.06 us    293.6 GB/s  17.6% peak speedup fp16 0.773 bf16 0.768
+[bench] torchao      mlp_up    M=32   G=64      428.03 us    150.7 GB/s   9.0% peak speedup fp16 0.397 bf16 0.433
+[bench] torchao      mlp_up    M=64   G=64      824.32 us     80.8 GB/s   4.8% peak speedup fp16 0.205 bf16 0.205
+[bench] torchao      mlp_up    M=128  G=64     1635.33 us     43.3 GB/s   2.6% peak speedup fp16 0.116 bf16 0.154
+[bench] torchao      mlp_up    M=256  G=64     3256.32 us     24.3 GB/s   1.5% peak speedup fp16 0.085 bf16 0.1
+[bench] triton_kernel mlp_up    M=1    G=64      134.14 us    465.6 GB/s  27.9% peak speedup fp16 1.176 bf16 1.176
+[bench] triton_kernel mlp_up    M=2    G=64      139.26 us    448.9 GB/s  26.9% peak speedup fp16 1.14 bf16 1.132
+[bench] triton_kernel mlp_up    M=4    G=64      151.55 us    413.4 GB/s  24.8% peak speedup fp16 1.047 bf16 1.047
+[bench] triton_kernel mlp_up    M=8    G=64      177.15 us    355.1 GB/s  21.3% peak speedup fp16 0.971 bf16 0.965
+[bench] triton_kernel mlp_up    M=16   G=64      233.47 us    271.7 GB/s  16.3% peak speedup fp16 0.715 bf16 0.711
+[bench] triton_kernel mlp_up    M=32   G=64      653.31 us     98.7 GB/s   5.9% peak speedup fp16 0.26 bf16 0.284
+[bench] triton_kernel mlp_up    M=64   G=64     1289.22 us     51.6 GB/s   3.1% peak speedup fp16 0.131 bf16 0.131
+[bench] triton_kernel mlp_up    M=128  G=64     2262.02 us     31.3 GB/s   1.9% peak speedup fp16 0.084 bf16 0.111
+[bench] triton_kernel mlp_up    M=256  G=64     4217.86 us     18.8 GB/s   1.1% peak speedup fp16 0.065 bf16 0.077
+[bench] triton_kernel_v2 mlp_up    M=1    G=64      141.31 us    442.0 GB/s  26.5% peak speedup fp16 1.116 bf16 1.116
+[bench] triton_kernel_v2 mlp_up    M=2    G=64      144.38 us    433.0 GB/s  26.0% peak speedup fp16 1.099 bf16 1.092
+[bench] triton_kernel_v2 mlp_up    M=4    G=64      154.62 us    405.2 GB/s  24.3% peak speedup fp16 1.026 bf16 1.026
+[bench] triton_kernel_v2 mlp_up    M=8    G=64      178.18 us    353.1 GB/s  21.2% peak speedup fp16 0.966 bf16 0.96
+[bench] triton_kernel_v2 mlp_up    M=16   G=64      234.50 us    270.5 GB/s  16.2% peak speedup fp16 0.712 bf16 0.707
+[bench] triton_kernel_v2 mlp_up    M=32   G=64      632.83 us    101.9 GB/s   6.1% peak speedup fp16 0.269 bf16 0.293
+[bench] triton_kernel_v2 mlp_up    M=64   G=64     1236.99 us     53.8 GB/s   3.2% peak speedup fp16 0.137 bf16 0.137
+[bench] triton_kernel_v2 mlp_up    M=128  G=64     2155.52 us     32.8 GB/s   2.0% peak speedup fp16 0.088 bf16 0.117
+[bench] triton_kernel_v2 mlp_up    M=256  G=64     4012.03 us     19.7 GB/s   1.2% peak speedup fp16 0.069 bf16 0.081
+[bench] triton_kernel_v2_tuned mlp_up    M=1    G=64      137.22 us    455.2 GB/s  27.3% peak speedup fp16 1.149 bf16 1.149
+[bench] triton_kernel_v2_tuned mlp_up    M=2    G=64      138.24 us    452.3 GB/s  27.1% peak speedup fp16 1.148 bf16 1.141
+[bench] triton_kernel_v2_tuned mlp_up    M=4    G=64      141.31 us    443.4 GB/s  26.6% peak speedup fp16 1.123 bf16 1.123
+[bench] triton_kernel_v2_tuned mlp_up    M=8    G=64      165.89 us    379.3 GB/s  22.7% peak speedup fp16 1.037 bf16 1.031
+[bench] triton_kernel_v2_tuned mlp_up    M=16   G=64      182.27 us    348.0 GB/s  20.9% peak speedup fp16 0.916 bf16 0.91
+[bench] triton_kernel_v2_tuned mlp_up    M=32   G=64      367.62 us    175.4 GB/s  10.5% peak speedup fp16 0.462 bf16 0.504
+[bench] triton_kernel_v2_tuned mlp_up    M=64   G=64      548.86 us    121.3 GB/s   7.3% peak speedup fp16 0.308 bf16 0.308
+[bench] triton_kernel_v2_tuned mlp_up    M=128  G=64      990.21 us     71.5 GB/s   4.3% peak speedup fp16 0.192 bf16 0.254
+[bench] triton_kernel_v2_tuned mlp_up    M=256  G=64     1912.83 us     41.4 GB/s   2.5% peak speedup fp16 0.144 bf16 0.17
+[bench] cublas       mlp_down  M=1    G=64       84.99 us   1382.2 GB/s  82.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=2    G=64       86.02 us   1366.2 GB/s  81.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=4    G=64       86.02 us   1367.0 GB/s  81.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=8    G=64       86.02 us   1368.8 GB/s  82.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=16   G=64       86.02 us   1372.2 GB/s  82.2% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=32   G=64       83.97 us   1412.7 GB/s  84.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=64   G=64       86.02 us   1392.8 GB/s  83.5% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=128  G=64      106.50 us   1147.1 GB/s  68.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=256  G=64      138.75 us    914.4 GB/s  54.8% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_down  M=1    G=64       83.97 us   1399.1 GB/s  83.9% peak speedup fp16 1.012 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=2    G=64       84.99 us   1382.7 GB/s  82.9% peak speedup fp16 1.012 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=4    G=64       86.02 us   1367.0 GB/s  81.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=8    G=64       86.02 us   1368.8 GB/s  82.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=16   G=64       84.99 us   1388.7 GB/s  83.2% peak speedup fp16 1.012 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=32   G=64       86.02 us   1379.0 GB/s  82.7% peak speedup fp16 0.976 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=64   G=64       86.02 us   1392.8 GB/s  83.5% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=128  G=64       90.11 us   1355.6 GB/s  81.3% peak speedup fp16 1.182 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=256  G=64      138.24 us    917.8 GB/s  55.0% peak speedup fp16 1.004 bf16 1.0
+[bench] cuda_kernel  mlp_down  M=1    G=64       44.03 us    709.3 GB/s  42.5% peak speedup fp16 1.93 bf16 1.907
+[bench] cuda_kernel  mlp_down  M=2    G=64       89.09 us    351.0 GB/s  21.0% peak speedup fp16 0.966 bf16 0.954
+[bench] cuda_kernel  mlp_down  M=4    G=64      154.62 us    202.7 GB/s  12.1% peak speedup fp16 0.556 bf16 0.556
+[bench] cuda_kernel  mlp_down  M=8    G=64      297.98 us    105.7 GB/s   6.3% peak speedup fp16 0.289 bf16 0.289
+[bench] cuda_kernel  mlp_down  M=16   G=64      491.52 us     64.7 GB/s   3.9% peak speedup fp16 0.175 bf16 0.173
+[bench] cuda_kernel  mlp_down  M=32   G=64      960.51 us     33.7 GB/s   2.0% peak speedup fp16 0.087 bf16 0.09
+[bench] cuda_kernel  mlp_down  M=64   G=64     1824.77 us     18.4 GB/s   1.1% peak speedup fp16 0.047 bf16 0.047
+[bench] cuda_kernel  mlp_down  M=128  G=64     3627.01 us      9.9 GB/s   0.6% peak speedup fp16 0.029 bf16 0.025
+[bench] cuda_kernel  mlp_down  M=256  G=64     7225.34 us      5.6 GB/s   0.3% peak speedup fp16 0.019 bf16 0.019
+[bench] marlin       mlp_down  M=1    G=64       30.72 us   1016.7 GB/s  60.9% peak speedup fp16 2.767 bf16 2.733
+[bench] marlin       mlp_down  M=2    G=64       30.72 us   1017.9 GB/s  61.0% peak speedup fp16 2.8 bf16 2.767
+[bench] marlin       mlp_down  M=4    G=64       30.72 us   1020.3 GB/s  61.2% peak speedup fp16 2.8 bf16 2.8
+[bench] marlin       mlp_down  M=8    G=64       30.72 us   1025.1 GB/s  61.4% peak speedup fp16 2.8 bf16 2.8
+[bench] marlin       mlp_down  M=16   G=64       32.77 us    970.0 GB/s  58.1% peak speedup fp16 2.625 bf16 2.594
+[bench] marlin       mlp_down  M=32   G=64       44.03 us    735.3 GB/s  44.1% peak speedup fp16 1.907 bf16 1.953
+[bench] marlin       mlp_down  M=64   G=64       70.66 us    474.9 GB/s  28.5% peak speedup fp16 1.217 bf16 1.217
+[bench] marlin       mlp_down  M=128  G=64       99.33 us    361.6 GB/s  21.7% peak speedup fp16 1.072 bf16 0.907
+[bench] marlin       mlp_down  M=256  G=64      162.82 us    249.6 GB/s  15.0% peak speedup fp16 0.852 bf16 0.849
+[bench] torchao      mlp_down  M=1    G=64       39.94 us    782.1 GB/s  46.9% peak speedup fp16 2.128 bf16 2.103
+[bench] torchao      mlp_down  M=2    G=64       41.98 us    744.8 GB/s  44.6% peak speedup fp16 2.049 bf16 2.024
+[bench] torchao      mlp_down  M=4    G=64       51.20 us    612.2 GB/s  36.7% peak speedup fp16 1.68 bf16 1.68
+[bench] torchao      mlp_down  M=8    G=64       93.18 us    337.9 GB/s  20.3% peak speedup fp16 0.923 bf16 0.923
+[bench] torchao      mlp_down  M=16   G=64      131.07 us    242.5 GB/s  14.5% peak speedup fp16 0.656 bf16 0.648
+[bench] torchao      mlp_down  M=32   G=64      230.40 us    140.5 GB/s   8.4% peak speedup fp16 0.364 bf16 0.373
+[bench] torchao      mlp_down  M=64   G=64      442.37 us     75.9 GB/s   4.5% peak speedup fp16 0.194 bf16 0.194
+[bench] torchao      mlp_down  M=128  G=64      861.18 us     41.7 GB/s   2.5% peak speedup fp16 0.124 bf16 0.105
+[bench] torchao      mlp_down  M=256  G=64     1677.31 us     24.2 GB/s   1.5% peak speedup fp16 0.083 bf16 0.082
+[bench] triton_kernel mlp_down  M=1    G=64      285.70 us    109.3 GB/s   6.6% peak speedup fp16 0.297 bf16 0.294
+[bench] triton_kernel mlp_down  M=2    G=64      288.77 us    108.3 GB/s   6.5% peak speedup fp16 0.298 bf16 0.294
+[bench] triton_kernel mlp_down  M=4    G=64      299.01 us    104.8 GB/s   6.3% peak speedup fp16 0.288 bf16 0.288
+[bench] triton_kernel mlp_down  M=8    G=64      319.49 us     98.6 GB/s   5.9% peak speedup fp16 0.269 bf16 0.269
+[bench] triton_kernel mlp_down  M=16   G=64      357.38 us     88.9 GB/s   5.3% peak speedup fp16 0.241 bf16 0.238
+[bench] triton_kernel mlp_down  M=32   G=64      623.62 us     51.9 GB/s   3.1% peak speedup fp16 0.135 bf16 0.138
+[bench] triton_kernel mlp_down  M=64   G=64     1142.78 us     29.4 GB/s   1.8% peak speedup fp16 0.075 bf16 0.075
+[bench] triton_kernel mlp_down  M=128  G=64     1952.77 us     18.4 GB/s   1.1% peak speedup fp16 0.055 bf16 0.046
+[bench] triton_kernel mlp_down  M=256  G=64     2780.16 us     14.6 GB/s   0.9% peak speedup fp16 0.05 bf16 0.05
+[bench] triton_kernel_v2 mlp_down  M=1    G=64       75.78 us    412.2 GB/s  24.7% peak speedup fp16 1.122 bf16 1.108
+[bench] triton_kernel_v2 mlp_down  M=2    G=64       76.80 us    407.1 GB/s  24.4% peak speedup fp16 1.12 bf16 1.107
+[bench] triton_kernel_v2 mlp_down  M=4    G=64       79.87 us    392.4 GB/s  23.5% peak speedup fp16 1.077 bf16 1.077
+[bench] triton_kernel_v2 mlp_down  M=8    G=64       90.11 us    349.5 GB/s  20.9% peak speedup fp16 0.955 bf16 0.955
+[bench] triton_kernel_v2 mlp_down  M=16   G=64      114.69 us    277.1 GB/s  16.6% peak speedup fp16 0.75 bf16 0.741
+[bench] triton_kernel_v2 mlp_down  M=32   G=64      295.94 us    109.4 GB/s   6.6% peak speedup fp16 0.284 bf16 0.291
+[bench] triton_kernel_v2 mlp_down  M=64   G=64      564.22 us     59.5 GB/s   3.6% peak speedup fp16 0.152 bf16 0.152
+[bench] triton_kernel_v2 mlp_down  M=128  G=64     1101.82 us     32.6 GB/s   2.0% peak speedup fp16 0.097 bf16 0.082
+[bench] triton_kernel_v2 mlp_down  M=256  G=64     2181.12 us     18.6 GB/s   1.1% peak speedup fp16 0.064 bf16 0.063
+[bench] triton_kernel_v2_tuned mlp_down  M=1    G=64       68.61 us    455.2 GB/s  27.3% peak speedup fp16 1.239 bf16 1.224
+[bench] triton_kernel_v2_tuned mlp_down  M=2    G=64       69.63 us    449.1 GB/s  26.9% peak speedup fp16 1.235 bf16 1.221
+[bench] triton_kernel_v2_tuned mlp_down  M=4    G=64       76.80 us    408.1 GB/s  24.5% peak speedup fp16 1.12 bf16 1.12
+[bench] triton_kernel_v2_tuned mlp_down  M=8    G=64       83.97 us    375.0 GB/s  22.5% peak speedup fp16 1.024 bf16 1.024
+[bench] triton_kernel_v2_tuned mlp_down  M=16   G=64       98.30 us    323.3 GB/s  19.4% peak speedup fp16 0.875 bf16 0.865
+[bench] triton_kernel_v2_tuned mlp_down  M=32   G=64      176.13 us    183.8 GB/s  11.0% peak speedup fp16 0.477 bf16 0.488
+[bench] triton_kernel_v2_tuned mlp_down  M=64   G=64      332.80 us    100.8 GB/s   6.0% peak speedup fp16 0.258 bf16 0.258
+[bench] triton_kernel_v2_tuned mlp_down  M=128  G=64      645.12 us     55.7 GB/s   3.3% peak speedup fp16 0.165 bf16 0.14
+[bench] triton_kernel_v2_tuned mlp_down  M=256  G=64     1117.18 us     36.4 GB/s   2.2% peak speedup fp16 0.124 bf16 0.124
+[bench] cublas       attn_qkv  M=1    G=128      41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=2    G=128      43.01 us   1171.2 GB/s  70.2% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=4    G=128      43.01 us   1172.2 GB/s  70.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=8    G=128      43.01 us   1174.1 GB/s  70.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=16   G=128      43.01 us   1177.9 GB/s  70.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=32   G=128      36.86 us   1383.1 GB/s  82.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=64   G=128      39.94 us   1293.1 GB/s  77.5% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=128  G=128      46.08 us   1149.2 GB/s  68.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=256  G=128      64.51 us    861.5 GB/s  51.6% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_qkv  M=1    G=128      41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=2    G=128      43.01 us   1171.2 GB/s  70.2% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=4    G=128      43.01 us   1172.2 GB/s  70.3% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=8    G=128      43.01 us   1174.1 GB/s  70.4% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=16   G=128      43.01 us   1177.9 GB/s  70.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=32   G=128      38.91 us   1310.3 GB/s  78.5% peak speedup fp16 0.947 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=64   G=128      37.89 us   1363.0 GB/s  81.7% peak speedup fp16 1.054 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=128  G=128      46.08 us   1149.2 GB/s  68.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=256  G=128      59.90 us    927.7 GB/s  55.6% peak speedup fp16 1.077 bf16 1.0
+[bench] cuda_kernel  attn_qkv  M=1    G=128      24.58 us    528.8 GB/s  31.7% peak speedup fp16 1.708 bf16 1.708
+[bench] cuda_kernel  attn_qkv  M=2    G=128      37.89 us    343.6 GB/s  20.6% peak speedup fp16 1.135 bf16 1.135
+[bench] cuda_kernel  attn_qkv  M=4    G=128      61.44 us    212.5 GB/s  12.7% peak speedup fp16 0.7 bf16 0.7
+[bench] cuda_kernel  attn_qkv  M=8    G=128     113.66 us    115.6 GB/s   6.9% peak speedup fp16 0.378 bf16 0.378
+[bench] cuda_kernel  attn_qkv  M=16   G=128     202.75 us     65.6 GB/s   3.9% peak speedup fp16 0.212 bf16 0.212
+[bench] cuda_kernel  attn_qkv  M=32   G=128     393.22 us     34.7 GB/s   2.1% peak speedup fp16 0.094 bf16 0.099
+[bench] cuda_kernel  attn_qkv  M=64   G=128     755.71 us     18.9 GB/s   1.1% peak speedup fp16 0.053 bf16 0.05
+[bench] cuda_kernel  attn_qkv  M=128  G=128    1490.94 us     10.5 GB/s   0.6% peak speedup fp16 0.031 bf16 0.031
+[bench] cuda_kernel  attn_qkv  M=256  G=128    2961.41 us      6.2 GB/s   0.4% peak speedup fp16 0.022 bf16 0.02
+[bench] marlin       attn_qkv  M=1    G=128      18.43 us    705.1 GB/s  42.3% peak speedup fp16 2.278 bf16 2.278
+[bench] marlin       attn_qkv  M=2    G=128      18.43 us    706.2 GB/s  42.3% peak speedup fp16 2.333 bf16 2.333
+[bench] marlin       attn_qkv  M=4    G=128      18.43 us    708.4 GB/s  42.5% peak speedup fp16 2.333 bf16 2.333
+[bench] marlin       attn_qkv  M=8    G=128      18.94 us    693.6 GB/s  41.6% peak speedup fp16 2.27 bf16 2.27
+[bench] marlin       attn_qkv  M=16   G=128      20.48 us    649.6 GB/s  38.9% peak speedup fp16 2.1 bf16 2.1
+[bench] marlin       attn_qkv  M=32   G=128      26.62 us    512.0 GB/s  30.7% peak speedup fp16 1.385 bf16 1.462
+[bench] marlin       attn_qkv  M=64   G=128      41.98 us    340.3 GB/s  20.4% peak speedup fp16 0.951 bf16 0.902
+[bench] marlin       attn_qkv  M=128  G=128      53.25 us    292.9 GB/s  17.6% peak speedup fp16 0.865 bf16 0.865
+[bench] marlin       attn_qkv  M=256  G=128      80.90 us    225.2 GB/s  13.5% peak speedup fp16 0.797 bf16 0.741
+[bench] torchao      attn_qkv  M=1    G=128      19.46 us    668.0 GB/s  40.0% peak speedup fp16 2.158 bf16 2.158
+[bench] torchao      attn_qkv  M=2    G=128      20.48 us    635.6 GB/s  38.1% peak speedup fp16 2.1 bf16 2.1
+[bench] torchao      attn_qkv  M=4    G=128      24.58 us    531.3 GB/s  31.8% peak speedup fp16 1.75 bf16 1.75
+[bench] torchao      attn_qkv  M=8    G=128      34.82 us    377.4 GB/s  22.6% peak speedup fp16 1.235 bf16 1.235
+[bench] torchao      attn_qkv  M=16   G=128      56.32 us    236.2 GB/s  14.2% peak speedup fp16 0.764 bf16 0.764
+[bench] torchao      attn_qkv  M=32   G=128      99.33 us    137.2 GB/s   8.2% peak speedup fp16 0.371 bf16 0.392
+[bench] torchao      attn_qkv  M=64   G=128     188.42 us     75.8 GB/s   4.5% peak speedup fp16 0.212 bf16 0.201
+[bench] torchao      attn_qkv  M=128  G=128     359.42 us     43.4 GB/s   2.6% peak speedup fp16 0.128 bf16 0.128
+[bench] torchao      attn_qkv  M=256  G=128     704.51 us     25.9 GB/s   1.6% peak speedup fp16 0.092 bf16 0.085
+[bench] triton_kernel attn_qkv  M=1    G=128      87.04 us    149.3 GB/s   8.9% peak speedup fp16 0.482 bf16 0.482
+[bench] triton_kernel attn_qkv  M=2    G=128      88.06 us    147.8 GB/s   8.9% peak speedup fp16 0.488 bf16 0.488
+[bench] triton_kernel attn_qkv  M=4    G=128      91.14 us    143.3 GB/s   8.6% peak speedup fp16 0.472 bf16 0.472
+[bench] triton_kernel attn_qkv  M=8    G=128      97.28 us    135.1 GB/s   8.1% peak speedup fp16 0.442 bf16 0.442
+[bench] triton_kernel attn_qkv  M=16   G=128     108.54 us    122.6 GB/s   7.3% peak speedup fp16 0.396 bf16 0.396
+[bench] triton_kernel attn_qkv  M=32   G=128     182.27 us     74.8 GB/s   4.5% peak speedup fp16 0.202 bf16 0.213
+[bench] triton_kernel attn_qkv  M=64   G=128     311.30 us     45.9 GB/s   2.8% peak speedup fp16 0.128 bf16 0.122
+[bench] triton_kernel attn_qkv  M=128  G=128     547.84 us     28.5 GB/s   1.7% peak speedup fp16 0.084 bf16 0.084
+[bench] triton_kernel attn_qkv  M=256  G=128    1011.71 us     18.0 GB/s   1.1% peak speedup fp16 0.064 bf16 0.059
+[bench] triton_kernel_v2 attn_qkv  M=1    G=128      40.96 us    317.3 GB/s  19.0% peak speedup fp16 1.025 bf16 1.025
+[bench] triton_kernel_v2 attn_qkv  M=2    G=128      40.96 us    317.8 GB/s  19.0% peak speedup fp16 1.05 bf16 1.05
+[bench] triton_kernel_v2 attn_qkv  M=4    G=128      44.03 us    296.6 GB/s  17.8% peak speedup fp16 0.977 bf16 0.977
+[bench] triton_kernel_v2 attn_qkv  M=8    G=128      50.18 us    261.9 GB/s  15.7% peak speedup fp16 0.857 bf16 0.857
+[bench] triton_kernel_v2 attn_qkv  M=16   G=128      64.51 us    206.2 GB/s  12.4% peak speedup fp16 0.667 bf16 0.667
+[bench] triton_kernel_v2 attn_qkv  M=32   G=128     145.41 us     93.7 GB/s   5.6% peak speedup fp16 0.254 bf16 0.268
+[bench] triton_kernel_v2 attn_qkv  M=64   G=128     264.19 us     54.1 GB/s   3.2% peak speedup fp16 0.151 bf16 0.143
+[bench] triton_kernel_v2 attn_qkv  M=128  G=128     501.76 us     31.1 GB/s   1.9% peak speedup fp16 0.092 bf16 0.092
+[bench] triton_kernel_v2 attn_qkv  M=256  G=128     976.90 us     18.6 GB/s   1.1% peak speedup fp16 0.066 bf16 0.061
+[bench] triton_kernel_v2_tuned attn_qkv  M=1    G=128      36.86 us    352.6 GB/s  21.1% peak speedup fp16 1.139 bf16 1.139
+[bench] triton_kernel_v2_tuned attn_qkv  M=2    G=128      37.89 us    343.6 GB/s  20.6% peak speedup fp16 1.135 bf16 1.135
+[bench] triton_kernel_v2_tuned attn_qkv  M=4    G=128      38.91 us    335.6 GB/s  20.1% peak speedup fp16 1.105 bf16 1.105
+[bench] triton_kernel_v2_tuned attn_qkv  M=8    G=128      41.98 us    313.0 GB/s  18.8% peak speedup fp16 1.024 bf16 1.024
+[bench] triton_kernel_v2_tuned attn_qkv  M=16   G=128      52.22 us    254.7 GB/s  15.3% peak speedup fp16 0.824 bf16 0.824
+[bench] triton_kernel_v2_tuned attn_qkv  M=32   G=128      80.90 us    168.5 GB/s  10.1% peak speedup fp16 0.456 bf16 0.481
+[bench] triton_kernel_v2_tuned attn_qkv  M=64   G=128     138.24 us    103.3 GB/s   6.2% peak speedup fp16 0.289 bf16 0.274
+[bench] triton_kernel_v2_tuned attn_qkv  M=128  G=128     254.98 us     61.2 GB/s   3.7% peak speedup fp16 0.181 bf16 0.181
+[bench] triton_kernel_v2_tuned attn_qkv  M=256  G=128     471.55 us     38.6 GB/s   2.3% peak speedup fp16 0.137 bf16 0.127
+[bench] cublas       attn_out  M=1    G=128      26.62 us   1260.9 GB/s  75.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=2    G=128      26.62 us   1261.5 GB/s  75.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=4    G=128      26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=8    G=128      26.62 us   1265.2 GB/s  75.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=16   G=128      26.62 us   1270.2 GB/s  76.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=32   G=128      27.65 us   1232.6 GB/s  73.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=64   G=128      27.65 us   1251.6 GB/s  75.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=128  G=128      34.82 us   1024.0 GB/s  61.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=256  G=128      54.27 us    695.5 GB/s  41.7% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_out  M=1    G=128      26.62 us   1260.9 GB/s  75.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=2    G=128      26.62 us   1261.5 GB/s  75.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=4    G=128      26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=8    G=128      26.62 us   1265.2 GB/s  75.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=16   G=128      26.62 us   1270.2 GB/s  76.1% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=32   G=128      26.62 us   1280.0 GB/s  76.7% peak speedup fp16 1.038 bf16 1.0
+[bench] cublas_bf16  attn_out  M=64   G=128      27.65 us   1251.6 GB/s  75.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=128  G=128      36.86 us    967.1 GB/s  58.0% peak speedup fp16 0.944 bf16 1.0
+[bench] cublas_bf16  attn_out  M=256  G=128      58.37 us    646.7 GB/s  38.8% peak speedup fp16 0.93 bf16 1.0
+[bench] cuda_kernel  attn_out  M=1    G=128      17.41 us    497.9 GB/s  29.8% peak speedup fp16 1.529 bf16 1.529
+[bench] cuda_kernel  attn_out  M=2    G=128      30.72 us    282.7 GB/s  16.9% peak speedup fp16 0.867 bf16 0.867
+[bench] cuda_kernel  attn_out  M=4    G=128      48.13 us    181.1 GB/s  10.9% peak speedup fp16 0.553 bf16 0.553
+[bench] cuda_kernel  attn_out  M=8    G=128      88.06 us     99.7 GB/s   6.0% peak speedup fp16 0.302 bf16 0.302
+[bench] cuda_kernel  attn_out  M=16   G=128     143.36 us     62.2 GB/s   3.7% peak speedup fp16 0.186 bf16 0.186
+[bench] cuda_kernel  attn_out  M=32   G=128     269.31 us     34.1 GB/s   2.0% peak speedup fp16 0.103 bf16 0.099
+[bench] cuda_kernel  attn_out  M=64   G=128     516.10 us     18.8 GB/s   1.1% peak speedup fp16 0.054 bf16 0.054
+[bench] cuda_kernel  attn_out  M=128  G=128    1015.81 us     10.6 GB/s   0.6% peak speedup fp16 0.034 bf16 0.036
+[bench] cuda_kernel  attn_out  M=256  G=128    2009.09 us      6.4 GB/s   0.4% peak speedup fp16 0.027 bf16 0.029
+[bench] marlin       attn_out  M=1    G=128      17.41 us    497.9 GB/s  29.8% peak speedup fp16 1.529 bf16 1.529
+[bench] marlin       attn_out  M=2    G=128      17.41 us    498.8 GB/s  29.9% peak speedup fp16 1.529 bf16 1.529
+[bench] marlin       attn_out  M=4    G=128      17.41 us    500.7 GB/s  30.0% peak speedup fp16 1.529 bf16 1.529
+[bench] marlin       attn_out  M=8    G=128      17.41 us    504.5 GB/s  30.2% peak speedup fp16 1.529 bf16 1.529
+[bench] marlin       attn_out  M=16   G=128      19.46 us    458.1 GB/s  27.5% peak speedup fp16 1.368 bf16 1.368
+[bench] marlin       attn_out  M=32   G=128      21.50 us    426.7 GB/s  25.6% peak speedup fp16 1.286 bf16 1.238
+[bench] marlin       attn_out  M=64   G=128      33.79 us    287.0 GB/s  17.2% peak speedup fp16 0.818 bf16 0.818
+[bench] marlin       attn_out  M=128  G=128      45.06 us    238.5 GB/s  14.3% peak speedup fp16 0.773 bf16 0.818
+[bench] marlin       attn_out  M=256  G=128      59.39 us    216.3 GB/s  13.0% peak speedup fp16 0.914 bf16 0.983
+[bench] torchao      attn_out  M=1    G=128      16.38 us    529.0 GB/s  31.7% peak speedup fp16 1.625 bf16 1.625
+[bench] torchao      attn_out  M=2    G=128      17.41 us    498.8 GB/s  29.9% peak speedup fp16 1.529 bf16 1.529
+[bench] torchao      attn_out  M=4    G=128      21.50 us    405.3 GB/s  24.3% peak speedup fp16 1.238 bf16 1.238
+[bench] torchao      attn_out  M=8    G=128      31.74 us    276.6 GB/s  16.6% peak speedup fp16 0.839 bf16 0.839
+[bench] torchao      attn_out  M=16   G=128      45.06 us    197.8 GB/s  11.9% peak speedup fp16 0.591 bf16 0.591
+[bench] torchao      attn_out  M=32   G=128      68.61 us    133.7 GB/s   8.0% peak speedup fp16 0.403 bf16 0.388
+[bench] torchao      attn_out  M=64   G=128     129.02 us     75.2 GB/s   4.5% peak speedup fp16 0.214 bf16 0.214
+[bench] torchao      attn_out  M=128  G=128     244.74 us     43.9 GB/s   2.6% peak speedup fp16 0.142 bf16 0.151
+[bench] torchao      attn_out  M=256  G=128     474.11 us     27.1 GB/s   1.6% peak speedup fp16 0.114 bf16 0.123
+[bench] triton_kernel attn_out  M=1    G=128      87.04 us     99.6 GB/s   6.0% peak speedup fp16 0.306 bf16 0.306
+[bench] triton_kernel attn_out  M=2    G=128      88.06 us     98.6 GB/s   5.9% peak speedup fp16 0.302 bf16 0.302
+[bench] triton_kernel attn_out  M=4    G=128      90.62 us     96.2 GB/s   5.8% peak speedup fp16 0.294 bf16 0.294
+[bench] triton_kernel attn_out  M=8    G=128      96.26 us     91.2 GB/s   5.5% peak speedup fp16 0.277 bf16 0.277
+[bench] triton_kernel attn_out  M=16   G=128     108.54 us     82.1 GB/s   4.9% peak speedup fp16 0.245 bf16 0.245
+[bench] triton_kernel attn_out  M=32   G=128     181.25 us     50.6 GB/s   3.0% peak speedup fp16 0.153 bf16 0.147
+[bench] triton_kernel attn_out  M=64   G=128     310.27 us     31.3 GB/s   1.9% peak speedup fp16 0.089 bf16 0.089
+[bench] triton_kernel attn_out  M=128  G=128     545.79 us     19.7 GB/s   1.2% peak speedup fp16 0.064 bf16 0.068
+[bench] triton_kernel attn_out  M=256  G=128     783.36 us     16.4 GB/s   1.0% peak speedup fp16 0.069 bf16 0.075
+[bench] triton_kernel_v2 attn_out  M=1    G=128      30.72 us    282.1 GB/s  16.9% peak speedup fp16 0.867 bf16 0.867
+[bench] triton_kernel_v2 attn_out  M=2    G=128      30.72 us    282.7 GB/s  16.9% peak speedup fp16 0.867 bf16 0.867
+[bench] triton_kernel_v2 attn_out  M=4    G=128      32.77 us    266.0 GB/s  15.9% peak speedup fp16 0.812 bf16 0.812
+[bench] triton_kernel_v2 attn_out  M=8    G=128      35.84 us    245.0 GB/s  14.7% peak speedup fp16 0.743 bf16 0.743
+[bench] triton_kernel_v2 attn_out  M=16   G=128      44.03 us    202.4 GB/s  12.1% peak speedup fp16 0.605 bf16 0.605
+[bench] triton_kernel_v2 attn_out  M=32   G=128      97.28 us     94.3 GB/s   5.7% peak speedup fp16 0.284 bf16 0.274
+[bench] triton_kernel_v2 attn_out  M=64   G=128     177.15 us     54.8 GB/s   3.3% peak speedup fp16 0.156 bf16 0.156
+[bench] triton_kernel_v2 attn_out  M=128  G=128     330.75 us     32.5 GB/s   1.9% peak speedup fp16 0.105 bf16 0.111
+[bench] triton_kernel_v2 attn_out  M=256  G=128     635.90 us     20.2 GB/s   1.2% peak speedup fp16 0.085 bf16 0.092
+[bench] triton_kernel_v2_tuned attn_out  M=1    G=128      29.70 us    291.9 GB/s  17.5% peak speedup fp16 0.897 bf16 0.897
+[bench] triton_kernel_v2_tuned attn_out  M=2    G=128      29.70 us    292.4 GB/s  17.5% peak speedup fp16 0.897 bf16 0.897
+[bench] triton_kernel_v2_tuned attn_out  M=4    G=128      30.72 us    283.7 GB/s  17.0% peak speedup fp16 0.867 bf16 0.867
+[bench] triton_kernel_v2_tuned attn_out  M=8    G=128      34.82 us    252.2 GB/s  15.1% peak speedup fp16 0.765 bf16 0.765
+[bench] triton_kernel_v2_tuned attn_out  M=16   G=128      40.96 us    217.6 GB/s  13.0% peak speedup fp16 0.65 bf16 0.65
+[bench] triton_kernel_v2_tuned attn_out  M=32   G=128      64.51 us    142.2 GB/s   8.5% peak speedup fp16 0.429 bf16 0.413
+[bench] triton_kernel_v2_tuned attn_out  M=64   G=128     108.54 us     89.4 GB/s   5.4% peak speedup fp16 0.255 bf16 0.255
+[bench] triton_kernel_v2_tuned attn_out  M=128  G=128     196.61 us     54.7 GB/s   3.3% peak speedup fp16 0.177 bf16 0.188
+[bench] triton_kernel_v2_tuned attn_out  M=256  G=128     322.56 us     39.8 GB/s   2.4% peak speedup fp16 0.168 bf16 0.181
+[bench] cublas       mlp_up    M=1    G=128     157.70 us   1489.9 GB/s  89.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=2    G=128     157.70 us   1490.3 GB/s  89.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=4    G=128     158.72 us   1481.5 GB/s  88.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=8    G=128     172.03 us   1368.4 GB/s  82.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=16   G=128     166.91 us   1413.5 GB/s  84.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=32   G=128     168.96 us   1402.6 GB/s  84.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=64   G=128     168.96 us   1415.0 GB/s  84.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=128  G=128     194.56 us   1250.4 GB/s  74.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=256  G=128     276.48 us    910.2 GB/s  54.6% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_up    M=1    G=128     155.65 us   1509.5 GB/s  90.5% peak speedup fp16 1.013 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=2    G=128     157.70 us   1490.3 GB/s  89.3% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=4    G=128     158.72 us   1481.5 GB/s  88.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=8    G=128     171.01 us   1376.6 GB/s  82.5% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=16   G=128     166.91 us   1413.5 GB/s  84.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=32   G=128     184.32 us   1285.7 GB/s  77.1% peak speedup fp16 0.917 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=64   G=128     166.91 us   1432.3 GB/s  85.9% peak speedup fp16 1.012 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=128  G=128     252.93 us    961.8 GB/s  57.6% peak speedup fp16 0.769 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=256  G=128     324.61 us    775.3 GB/s  46.5% peak speedup fp16 0.852 bf16 1.0
+[bench] cuda_kernel  mlp_up    M=1    G=128      70.66 us    858.0 GB/s  51.4% peak speedup fp16 2.232 bf16 2.203
+[bench] cuda_kernel  mlp_up    M=2    G=128     125.95 us    481.8 GB/s  28.9% peak speedup fp16 1.252 bf16 1.252
+[bench] cuda_kernel  mlp_up    M=4    G=128     236.54 us    257.1 GB/s  15.4% peak speedup fp16 0.671 bf16 0.671
+[bench] cuda_kernel  mlp_up    M=8    G=128     442.37 us    138.1 GB/s   8.3% peak speedup fp16 0.389 bf16 0.387
+[bench] cuda_kernel  mlp_up    M=16   G=128     869.38 us     70.9 GB/s   4.2% peak speedup fp16 0.192 bf16 0.192
+[bench] cuda_kernel  mlp_up    M=32   G=128    1712.13 us     36.6 GB/s   2.2% peak speedup fp16 0.099 bf16 0.108
+[bench] cuda_kernel  mlp_up    M=64   G=128    3400.70 us     19.0 GB/s   1.1% peak speedup fp16 0.05 bf16 0.049
+[bench] cuda_kernel  mlp_up    M=128  G=128    6780.93 us     10.2 GB/s   0.6% peak speedup fp16 0.029 bf16 0.037
+[bench] cuda_kernel  mlp_up    M=256  G=128   13541.38 us      5.7 GB/s   0.3% peak speedup fp16 0.02 bf16 0.024
+[bench] marlin       mlp_up    M=1    G=128      50.18 us   1208.2 GB/s  72.4% peak speedup fp16 3.143 bf16 3.102
+[bench] marlin       mlp_up    M=2    G=128      50.18 us   1209.5 GB/s  72.5% peak speedup fp16 3.143 bf16 3.143
+[bench] marlin       mlp_up    M=4    G=128      50.18 us   1212.1 GB/s  72.7% peak speedup fp16 3.163 bf16 3.163
+[bench] marlin       mlp_up    M=8    G=128      50.18 us   1217.3 GB/s  73.0% peak speedup fp16 3.429 bf16 3.408
+[bench] marlin       mlp_up    M=16   G=128      53.25 us   1156.9 GB/s  69.3% peak speedup fp16 3.135 bf16 3.135
+[bench] marlin       mlp_up    M=32   G=128      60.42 us   1037.0 GB/s  62.2% peak speedup fp16 2.797 bf16 3.051
+[bench] marlin       mlp_up    M=64   G=128      91.14 us    710.5 GB/s  42.6% peak speedup fp16 1.854 bf16 1.831
+[bench] marlin       mlp_up    M=128  G=128     166.91 us    413.1 GB/s  24.8% peak speedup fp16 1.166 bf16 1.515
+[bench] marlin       mlp_up    M=256  G=128     312.32 us    247.6 GB/s  14.8% peak speedup fp16 0.885 bf16 1.039
+[bench] torchao      mlp_up    M=1    G=128      57.34 us   1057.1 GB/s  63.4% peak speedup fp16 2.75 bf16 2.714
+[bench] torchao      mlp_up    M=2    G=128      59.39 us   1021.8 GB/s  61.2% peak speedup fp16 2.655 bf16 2.655
+[bench] torchao      mlp_up    M=4    G=128      77.82 us    781.5 GB/s  46.8% peak speedup fp16 2.039 bf16 2.039
+[bench] torchao      mlp_up    M=8    G=128     125.95 us    484.9 GB/s  29.1% peak speedup fp16 1.366 bf16 1.358
+[bench] torchao      mlp_up    M=16   G=128     217.09 us    283.8 GB/s  17.0% peak speedup fp16 0.769 bf16 0.769
+[bench] torchao      mlp_up    M=32   G=128     415.74 us    150.7 GB/s   9.0% peak speedup fp16 0.406 bf16 0.443
+[bench] torchao      mlp_up    M=64   G=128     820.22 us     78.9 GB/s   4.7% peak speedup fp16 0.206 bf16 0.203
+[bench] torchao      mlp_up    M=128  G=128    1627.14 us     42.4 GB/s   2.5% peak speedup fp16 0.12 bf16 0.155
+[bench] torchao      mlp_up    M=256  G=128    3238.91 us     23.9 GB/s   1.4% peak speedup fp16 0.085 bf16 0.1
+[bench] triton_kernel mlp_up    M=1    G=128     135.68 us    446.8 GB/s  26.8% peak speedup fp16 1.162 bf16 1.147
+[bench] triton_kernel mlp_up    M=2    G=128     140.29 us    432.6 GB/s  25.9% peak speedup fp16 1.124 bf16 1.124
+[bench] triton_kernel mlp_up    M=4    G=128     152.58 us    398.6 GB/s  23.9% peak speedup fp16 1.04 bf16 1.04
+[bench] triton_kernel mlp_up    M=8    G=128     178.18 us    342.8 GB/s  20.5% peak speedup fp16 0.966 bf16 0.96
+[bench] triton_kernel mlp_up    M=16   G=128     235.52 us    261.6 GB/s  15.7% peak speedup fp16 0.709 bf16 0.709
+[bench] triton_kernel mlp_up    M=32   G=128     650.24 us     96.4 GB/s   5.8% peak speedup fp16 0.26 bf16 0.283
+[bench] triton_kernel mlp_up    M=64   G=128    1274.88 us     50.8 GB/s   3.0% peak speedup fp16 0.133 bf16 0.131
+[bench] triton_kernel mlp_up    M=128  G=128    2249.73 us     30.6 GB/s   1.8% peak speedup fp16 0.086 bf16 0.112
+[bench] triton_kernel mlp_up    M=256  G=128    4204.54 us     18.4 GB/s   1.1% peak speedup fp16 0.066 bf16 0.077
+[bench] triton_kernel_v2 mlp_up    M=1    G=128     139.26 us    435.3 GB/s  26.1% peak speedup fp16 1.132 bf16 1.118
+[bench] triton_kernel_v2 mlp_up    M=2    G=128     144.38 us    420.3 GB/s  25.2% peak speedup fp16 1.092 bf16 1.092
+[bench] triton_kernel_v2 mlp_up    M=4    G=128     154.62 us    393.3 GB/s  23.6% peak speedup fp16 1.026 bf16 1.026
+[bench] triton_kernel_v2 mlp_up    M=8    G=128     178.18 us    342.8 GB/s  20.5% peak speedup fp16 0.966 bf16 0.96
+[bench] triton_kernel_v2 mlp_up    M=16   G=128     234.50 us    262.7 GB/s  15.7% peak speedup fp16 0.712 bf16 0.712
+[bench] triton_kernel_v2 mlp_up    M=32   G=128     629.76 us     99.5 GB/s   6.0% peak speedup fp16 0.268 bf16 0.293
+[bench] triton_kernel_v2 mlp_up    M=64   G=128    1232.90 us     52.5 GB/s   3.1% peak speedup fp16 0.137 bf16 0.135
+[bench] triton_kernel_v2 mlp_up    M=128  G=128    2155.52 us     32.0 GB/s   1.9% peak speedup fp16 0.09 bf16 0.117
+[bench] triton_kernel_v2 mlp_up    M=256  G=128    4011.01 us     19.3 GB/s   1.2% peak speedup fp16 0.069 bf16 0.081
+[bench] triton_kernel_v2_tuned mlp_up    M=1    G=128     137.22 us    441.8 GB/s  26.5% peak speedup fp16 1.149 bf16 1.134
+[bench] triton_kernel_v2_tuned mlp_up    M=2    G=128     138.24 us    439.0 GB/s  26.3% peak speedup fp16 1.141 bf16 1.141
+[bench] triton_kernel_v2_tuned mlp_up    M=4    G=128     141.31 us    430.4 GB/s  25.8% peak speedup fp16 1.123 bf16 1.123
+[bench] triton_kernel_v2_tuned mlp_up    M=8    G=128     166.91 us    365.9 GB/s  21.9% peak speedup fp16 1.031 bf16 1.025
+[bench] triton_kernel_v2_tuned mlp_up    M=16   G=128     183.30 us    336.1 GB/s  20.1% peak speedup fp16 0.911 bf16 0.911
+[bench] triton_kernel_v2_tuned mlp_up    M=32   G=128     371.71 us    168.6 GB/s  10.1% peak speedup fp16 0.455 bf16 0.496
+[bench] triton_kernel_v2_tuned mlp_up    M=64   G=128     549.38 us    117.9 GB/s   7.1% peak speedup fp16 0.308 bf16 0.304
+[bench] triton_kernel_v2_tuned mlp_up    M=128  G=128     990.21 us     69.6 GB/s   4.2% peak speedup fp16 0.196 bf16 0.255
+[bench] triton_kernel_v2_tuned mlp_up    M=256  G=128    1910.78 us     40.5 GB/s   2.4% peak speedup fp16 0.145 bf16 0.17
+[bench] cublas       mlp_down  M=1    G=128      83.97 us   1399.1 GB/s  83.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=2    G=128      86.02 us   1366.2 GB/s  81.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=4    G=128      86.02 us   1367.0 GB/s  81.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=8    G=128      86.02 us   1368.8 GB/s  82.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=16   G=128      86.02 us   1372.2 GB/s  82.2% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=32   G=128      83.97 us   1412.7 GB/s  84.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=64   G=128      86.02 us   1392.8 GB/s  83.5% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=128  G=128     103.42 us   1181.1 GB/s  70.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=256  G=128     139.26 us    911.1 GB/s  54.6% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_down  M=1    G=128      83.97 us   1399.1 GB/s  83.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=2    G=128      86.02 us   1366.2 GB/s  81.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=4    G=128      86.02 us   1367.0 GB/s  81.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=8    G=128      84.99 us   1385.3 GB/s  83.0% peak speedup fp16 1.012 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=16   G=128      86.02 us   1372.2 GB/s  82.2% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=32   G=128      86.02 us   1379.0 GB/s  82.7% peak speedup fp16 0.976 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=64   G=128      86.02 us   1392.8 GB/s  83.5% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=128  G=128      89.09 us   1371.2 GB/s  82.2% peak speedup fp16 1.161 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=256  G=128     139.26 us    911.1 GB/s  54.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cuda_kernel  mlp_down  M=1    G=128      43.01 us    704.9 GB/s  42.2% peak speedup fp16 1.952 bf16 1.952
+[bench] cuda_kernel  mlp_down  M=2    G=128      89.09 us    340.7 GB/s  20.4% peak speedup fp16 0.966 bf16 0.966
+[bench] cuda_kernel  mlp_down  M=4    G=128     153.60 us    198.1 GB/s  11.9% peak speedup fp16 0.56 bf16 0.56
+[bench] cuda_kernel  mlp_down  M=8    G=128     296.96 us    103.0 GB/s   6.2% peak speedup fp16 0.29 bf16 0.286
+[bench] cuda_kernel  mlp_down  M=16   G=128     489.47 us     63.1 GB/s   3.8% peak speedup fp16 0.176 bf16 0.176
+[bench] cuda_kernel  mlp_down  M=32   G=128     957.44 us     32.9 GB/s   2.0% peak speedup fp16 0.088 bf16 0.09
+[bench] cuda_kernel  mlp_down  M=64   G=128    1815.55 us     18.0 GB/s   1.1% peak speedup fp16 0.047 bf16 0.047
+[bench] cuda_kernel  mlp_down  M=128  G=128    3607.55 us      9.7 GB/s   0.6% peak speedup fp16 0.029 bf16 0.025
+[bench] cuda_kernel  mlp_down  M=256  G=128    7184.38 us      5.5 GB/s   0.3% peak speedup fp16 0.019 bf16 0.019
+[bench] marlin       mlp_down  M=1    G=128      29.70 us   1020.8 GB/s  61.2% peak speedup fp16 2.828 bf16 2.828
+[bench] marlin       mlp_down  M=2    G=128      29.70 us   1022.1 GB/s  61.3% peak speedup fp16 2.897 bf16 2.897
+[bench] marlin       mlp_down  M=4    G=128      30.72 us    990.4 GB/s  59.4% peak speedup fp16 2.8 bf16 2.8
+[bench] marlin       mlp_down  M=8    G=128      30.72 us    995.2 GB/s  59.7% peak speedup fp16 2.8 bf16 2.767
+[bench] marlin       mlp_down  M=16   G=128      32.77 us    942.0 GB/s  56.5% peak speedup fp16 2.625 bf16 2.625
+[bench] marlin       mlp_down  M=32   G=128      44.03 us    714.4 GB/s  42.8% peak speedup fp16 1.907 bf16 1.953
+[bench] marlin       mlp_down  M=64   G=128      70.66 us    461.9 GB/s  27.7% peak speedup fp16 1.217 bf16 1.217
+[bench] marlin       mlp_down  M=128  G=128      97.28 us    359.7 GB/s  21.6% peak speedup fp16 1.063 bf16 0.916
+[bench] marlin       mlp_down  M=256  G=128     159.74 us    248.6 GB/s  14.9% peak speedup fp16 0.872 bf16 0.872
+[bench] torchao      mlp_down  M=1    G=128      38.91 us    779.1 GB/s  46.7% peak speedup fp16 2.158 bf16 2.158
+[bench] torchao      mlp_down  M=2    G=128      40.96 us    741.0 GB/s  44.4% peak speedup fp16 2.1 bf16 2.1
+[bench] torchao      mlp_down  M=4    G=128      51.20 us    594.2 GB/s  35.6% peak speedup fp16 1.68 bf16 1.68
+[bench] torchao      mlp_down  M=8    G=128      80.90 us    377.9 GB/s  22.7% peak speedup fp16 1.063 bf16 1.051
+[bench] torchao      mlp_down  M=16   G=128     125.95 us    245.1 GB/s  14.7% peak speedup fp16 0.683 bf16 0.683
+[bench] torchao      mlp_down  M=32   G=128     229.38 us    137.1 GB/s   8.2% peak speedup fp16 0.366 bf16 0.375
+[bench] torchao      mlp_down  M=64   G=128     435.20 us     75.0 GB/s   4.5% peak speedup fp16 0.198 bf16 0.198
+[bench] torchao      mlp_down  M=128  G=128     857.09 us     40.8 GB/s   2.4% peak speedup fp16 0.121 bf16 0.104
+[bench] torchao      mlp_down  M=256  G=128    1665.02 us     23.9 GB/s   1.4% peak speedup fp16 0.084 bf16 0.084
+[bench] triton_kernel mlp_down  M=1    G=128     288.77 us    105.0 GB/s   6.3% peak speedup fp16 0.291 bf16 0.291
+[bench] triton_kernel mlp_down  M=2    G=128     291.84 us    104.0 GB/s   6.2% peak speedup fp16 0.295 bf16 0.295
+[bench] triton_kernel mlp_down  M=4    G=128     302.08 us    100.7 GB/s   6.0% peak speedup fp16 0.285 bf16 0.285
+[bench] triton_kernel mlp_down  M=8    G=128     322.56 us     94.8 GB/s   5.7% peak speedup fp16 0.267 bf16 0.263
+[bench] triton_kernel mlp_down  M=16   G=128     359.42 us     85.9 GB/s   5.1% peak speedup fp16 0.239 bf16 0.239
+[bench] triton_kernel mlp_down  M=32   G=128     624.64 us     50.4 GB/s   3.0% peak speedup fp16 0.134 bf16 0.138
+[bench] triton_kernel mlp_down  M=64   G=128    1076.22 us     30.3 GB/s   1.8% peak speedup fp16 0.08 bf16 0.08
+[bench] triton_kernel mlp_down  M=128  G=128    1896.45 us     18.5 GB/s   1.1% peak speedup fp16 0.055 bf16 0.047
+[bench] triton_kernel mlp_down  M=256  G=128    2738.18 us     14.5 GB/s   0.9% peak speedup fp16 0.051 bf16 0.051
+[bench] triton_kernel_v2 mlp_down  M=1    G=128      75.78 us    400.1 GB/s  24.0% peak speedup fp16 1.108 bf16 1.108
+[bench] triton_kernel_v2 mlp_down  M=2    G=128      76.80 us    395.2 GB/s  23.7% peak speedup fp16 1.12 bf16 1.12
+[bench] triton_kernel_v2 mlp_down  M=4    G=128      79.87 us    380.9 GB/s  22.8% peak speedup fp16 1.077 bf16 1.077
+[bench] triton_kernel_v2 mlp_down  M=8    G=128      90.11 us    339.3 GB/s  20.3% peak speedup fp16 0.955 bf16 0.943
+[bench] triton_kernel_v2 mlp_down  M=16   G=128     115.20 us    267.9 GB/s  16.1% peak speedup fp16 0.747 bf16 0.747
+[bench] triton_kernel_v2 mlp_down  M=32   G=128     294.91 us    106.7 GB/s   6.4% peak speedup fp16 0.285 bf16 0.292
+[bench] triton_kernel_v2 mlp_down  M=64   G=128     564.22 us     57.8 GB/s   3.5% peak speedup fp16 0.152 bf16 0.152
+[bench] triton_kernel_v2 mlp_down  M=128  G=128    1101.82 us     31.8 GB/s   1.9% peak speedup fp16 0.094 bf16 0.081
+[bench] triton_kernel_v2 mlp_down  M=256  G=128    2180.10 us     18.2 GB/s   1.1% peak speedup fp16 0.064 bf16 0.064
+[bench] triton_kernel_v2_tuned mlp_down  M=1    G=128      68.61 us    441.9 GB/s  26.5% peak speedup fp16 1.224 bf16 1.224
+[bench] triton_kernel_v2_tuned mlp_down  M=2    G=128      69.63 us    435.9 GB/s  26.1% peak speedup fp16 1.235 bf16 1.235
+[bench] triton_kernel_v2_tuned mlp_down  M=4    G=128      76.80 us    396.2 GB/s  23.7% peak speedup fp16 1.12 bf16 1.12
+[bench] triton_kernel_v2_tuned mlp_down  M=8    G=128      83.97 us    364.1 GB/s  21.8% peak speedup fp16 1.024 bf16 1.012
+[bench] triton_kernel_v2_tuned mlp_down  M=16   G=128      98.30 us    314.0 GB/s  18.8% peak speedup fp16 0.875 bf16 0.875
+[bench] triton_kernel_v2_tuned mlp_down  M=32   G=128     176.13 us    178.6 GB/s  10.7% peak speedup fp16 0.477 bf16 0.488
+[bench] triton_kernel_v2_tuned mlp_down  M=64   G=128     332.80 us     98.1 GB/s   5.9% peak speedup fp16 0.258 bf16 0.258
+[bench] triton_kernel_v2_tuned mlp_down  M=128  G=128     644.10 us     54.3 GB/s   3.3% peak speedup fp16 0.161 bf16 0.138
+[bench] triton_kernel_v2_tuned mlp_down  M=256  G=128    1118.21 us     35.5 GB/s   2.1% peak speedup fp16 0.125 bf16 0.125
+[bench] done: /home1/hsharma9/int4-kernel-study/results/nvidia-a100-80gb-pcie_2026-11-29T114023+0000.csv
+
+=== done at 2026-11-29 11:42:49 UTC ===
