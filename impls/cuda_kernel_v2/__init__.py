@@ -14,15 +14,18 @@ value cuBLAS FP16 multiplies by in the correctness baseline.
 
 Tile shape per batch size (compile-time variants in the .cu file):
 
-    variant  M        rows per block  columns per block  K blocks in flight per warp
-    0        1-4      16              8                  4
-    1        5-16     16              16                 4
-    2        17-32    32              16                 2
-    3        33+      64 (repeated)   8                  2
+    variant  M        rows per block  columns per warp  K blocks in flight  x from
+    0        1-4      16              8                 8                   global (L1)
+    1        5-16     16              16                4                   global (L1)
+    2        17-32    32              16                4                   shared memory
+    3        33+      64 (repeated)   16                2                   shared memory
 
-Small M: narrow blocks (more of them, so every SM is busy) and a deep load
-pipeline (memory-bound). Larger M: more rows and columns per block, so each
-loaded weight and activation is reused by more tensor-core instructions.
+Plus WK, the number of warps sharing one column tile (splitting its K), chosen
+per layer by choose_wk(): the smallest of 1, 2, 4, 8 that gives the GPU at
+least WARPS_PER_SM_TARGET warps per SM. Wide layers (mlp_up) get WK = 1: one
+warp streams a whole column of weights with a deep pipeline. Narrow layers
+(attn_out) get a larger WK so there are still enough warps. WK_OVERRIDE (set by
+analysis/cuda_v2_sweep.py) forces one value, to measure every choice.
 
 Weight format (built in prepare(), see pack()):
 
@@ -53,6 +56,14 @@ ARCH_LIST = "8.0;8.6"       # A100 and A40 (mma.m16n8k16 needs sm_80+)
 NIBBLE_ORDER = [0, 2, 4, 6, 1, 3, 5, 7]
 # Upper bound of M for variants 0, 1, 2; larger M uses variant 3.
 VARIANT_MAX_M = (4, 16, 32)
+# Per variant: rows per block, 8-column tiles per warp, x staged in shared memory.
+VARIANT_SHAPE = {0: (16, 1, False), 1: (16, 2, False), 2: (32, 2, True), 3: (64, 2, True)}
+WARPS = 8                        # warps per block (as in the .cu file)
+XS_ROW_BYTES = 320               # one shared-memory x row (as in the .cu file)
+SMEM_LIMIT = 100 * 1024          # keep 2 blocks per SM (A100: 164 KB per SM)
+WARPS_PER_SM_TARGET = 16         # enough warps in flight to keep HBM busy
+WK_CHOICES = (1, 2, 4, 8)
+WK_OVERRIDE = None               # int: force this WK (tuning sweep only)
 
 _state: dict = {}
 _ext = None
@@ -120,6 +131,31 @@ def variant_for(M: int) -> int:
     return len(VARIANT_MAX_M)
 
 
+def allowed_wk(M: int, N: int, variant: int) -> list[int]:
+    """WK values this layer and variant can use (N fits whole blocks; shared memory fits)."""
+    rows, nt, xs = VARIANT_SHAPE[variant]
+    ok = []
+    for wk in WK_CHOICES:
+        if N % ((WARPS // wk) * 8 * nt):
+            continue
+        if xs and 2 * wk * rows * XS_ROW_BYTES > SMEM_LIMIT:
+            continue
+        ok.append(wk)
+    return ok
+
+
+def choose_wk(M: int, N: int, variant: int, num_sms: int) -> int:
+    """Smallest WK giving at least WARPS_PER_SM_TARGET warps per SM, else the largest allowed."""
+    rows, nt, _ = VARIANT_SHAPE[variant]
+    chunks = -(-M // rows)
+    tiles = N // (8 * nt)
+    ok = allowed_wk(M, N, variant)
+    for wk in ok:
+        if chunks * tiles * wk >= WARPS_PER_SM_TARGET * num_sms:
+            return wk
+    return ok[-1]
+
+
 # ------------------------------------------------------------------ prepare
 
 def prepare(weights: torch.Tensor, scales: torch.Tensor, zeros: torch.Tensor,
@@ -134,7 +170,9 @@ def prepare(weights: torch.Tensor, scales: torch.Tensor, zeros: torch.Tensor,
                                   "group size that is a multiple of 32 dividing K")
     _load()
     _state.update(K=K, N=N, group_size=group_size, packed=pack(weights),
-                  scales_t=scales.t().contiguous())
+                  scales_t=scales.t().contiguous(),
+                  num_sms=torch.cuda.get_device_properties(weights.device).multi_processor_count,
+                  launch={})          # M -> (variant, wk), filled on first use (outside timing)
 
 
 # ---------------------------------------------------------------------- run
@@ -142,8 +180,13 @@ def prepare(weights: torch.Tensor, scales: torch.Tensor, zeros: torch.Tensor,
 def run(x: torch.Tensor) -> torch.Tensor:
     """y [M, N] FP16 = x [M, K] FP16 @ dequant(W). The only timed call."""
     st = _state
-    return _ext.int4_matmul(x, st["packed"], st["scales_t"], st["group_size"],
-                            variant_for(x.shape[0]))
+    M = x.shape[0]
+    cfg = st["launch"].get(M)
+    if cfg is None or WK_OVERRIDE is not None:
+        v = variant_for(M)
+        wk = WK_OVERRIDE if WK_OVERRIDE is not None else choose_wk(M, st["N"], v, st["num_sms"])
+        cfg = st["launch"][M] = (v, wk)
+    return _ext.int4_matmul(x, st["packed"], st["scales_t"], st["group_size"], cfg[0], cfg[1])
 
 
 # ------------------------------------------------- reference (from our packed data)

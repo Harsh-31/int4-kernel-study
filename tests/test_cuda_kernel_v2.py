@@ -104,6 +104,16 @@ def test_variant_choice():
     assert [ck.variant_for(m) for m in (1, 4, 5, 16, 17, 32, 33, 64, 256)] == [0, 0, 1, 1, 2, 2, 3, 3, 3]
 
 
+def test_wk_choice_fits_every_layer():
+    """choose_wk always returns an allowed WK, and wide layers get fewer warps per tile."""
+    for shape in load_config()["layers"].values():
+        for M in batch_sizes("full"):
+            v = ck.variant_for(M)
+            ok = ck.allowed_wk(M, shape["N"], v)
+            assert ok and ck.choose_wk(M, shape["N"], v, 108) in ok
+    assert ck.choose_wk(1, 28672, 0, 108) <= ck.choose_wk(1, 4096, 0, 108)
+
+
 # --------------------------------------------------------------------- GPU
 
 def _prepare(layer, group_size=G):
@@ -148,6 +158,24 @@ def test_every_group_size(group_size):
 def test_batch_sizes_that_do_not_fill_a_tile():
     qw = _prepare("attn_qkv")
     _assert_correct(qw.q.shape[0], [3, 9, 17, 33, 100])
+
+
+@gpu
+@pytest.mark.parametrize("layer", ["attn_qkv", "mlp_down"])
+def test_every_wk_of_every_variant(layer):
+    """Every K split the kernel can be launched with gives a correct result."""
+    qw = _prepare(layer)
+    K, N = qw.q.shape
+    w_ref = ck.reference_weights()
+    try:
+        for M in (1, 7, 20, 70):
+            x = random_activations(M, K, device="cuda")
+            for wk in ck.allowed_wk(M, N, ck.variant_for(M)):
+                ck.WK_OVERRIDE = wk
+                result = check(ck.run(x), x, w_ref, ck.COMPUTE_DTYPE)
+                assert result.passed, f"M={M} WK={wk}: {result.impl} vs {result.baseline}"
+    finally:
+        ck.WK_OVERRIDE = None
 
 
 @gpu

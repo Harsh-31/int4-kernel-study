@@ -7,7 +7,8 @@
 #   sbatch carc/jobs/cuda_v2_bench.sh
 #
 # Built so that one problem cannot cost the whole run:
-#   1. v1 + v2 GPU tests. If v2 fails them, the benchmark still runs, WITHOUT
+#   1. v1 + v2 GPU tests (then, if they pass, a v2 tuning sweep over WK:
+#      analysis/cuda_v2_sweep.py, results/cuda_v2_sweep_<jobid>.csv). If v2 fails them, the benchmark still runs, WITHOUT
 #      v2 (a kernel that fails correctness never gets a speed number anyway).
 #   2. The full sweep for cublas, cublas_bf16, marlin, torchao and cuda_kernel
 #      (v1), then cuda_kernel_v2 in a SEPARATE process: even a crash inside v2
@@ -58,6 +59,13 @@ echo "=== 1. GPU tests: CUDA v1 and v2 ==="
 python -m pytest tests/test_cuda_kernel_v2.py tests/test_cuda_kernel.py -v -rs
 TESTS_OK=$?
 if [[ $TESTS_OK -eq 0 ]]; then echo "[v2] tests PASSED"; else echo "[v2] tests FAILED (exit $TESTS_OK): v2 is left out of the benchmark"; fi
+
+if [[ $TESTS_OK -eq 0 ]]; then
+    echo
+    echo "=== 1b. v2 tuning sweep: every WK per layer and batch size, next to Marlin (G=128) ==="
+    python -m analysis.cuda_v2_sweep --out "results/cuda_v2_sweep_${SLURM_JOB_ID}.csv" \
+        || echo "[sweep] exited with an error (the benchmark below still runs)"
+fi
 
 echo
 echo "=== 2a. full sweep: baselines, Marlin, TorchAO, CUDA v1 -> $BASE ==="

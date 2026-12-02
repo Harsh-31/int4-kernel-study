@@ -36,17 +36,29 @@
 //    w (a dot product does not care about order), so each lane can also read
 //    its activations with plain 16-byte loads.
 //
-// 4. MANY LOADS IN FLIGHT. Weights are read once and never reused, so they go
-//    straight to registers with an L1-bypassing load, STAGES blocks ahead of
-//    the math (a software pipeline). Memory stays busy while the tensor cores
-//    work. Activations (small, read by every block) keep the L1 cache.
+// 4. MANY LOADS IN FLIGHT, FOR LONG. Weights are read once and never reused,
+//    so they go straight to registers with an L1-bypassing load, STAGES K
+//    blocks ahead of the math (a software pipeline). Each warp streams a
+//    long run of K blocks (first A100 run: blocks that read only 16 KB spent
+//    most of their life waiting for the first bytes; see WK below).
 //
-// 5. SPLIT-K INSIDE THE BLOCK. The 8 warps of a block take turns over the
-//    128-wide K blocks (warp w gets blocks w, w + 8, ...), so even a short
-//    layer gives every warp work, and neighbouring warps read neighbouring
-//    memory. The 8 partial sums are added in shared memory in a fixed order
-//    (deterministic), then written once as FP16. One kernel launch, no
-//    workspace, no atomics.
+// 5. FLEXIBLE SPLIT-K INSIDE THE BLOCK (template parameter WK). WK warps share
+//    one column tile and take turns over its 128-wide K blocks (warp kw gets
+//    kb = kw, kw + WK, ...); a block of 8 warps holds 8 / WK column tiles.
+//    WK = 1: one warp streams a tile's whole K (long-lived, deep pipeline: best
+//    for wide layers). WK = 8: all 8 warps split one tile's K (enough warps for
+//    narrow layers). The host picks WK from the layer shape (see __init__.py).
+//    The WK partial sums are added in shared memory in a fixed order
+//    (deterministic), then written once as FP16. One launch, no atomics.
+//
+// 6. ACTIVATIONS THROUGH SHARED MEMORY FOR LARGER BATCHES (template XS).
+//    With many rows, x is big and every column tile reads all of it. First
+//    A100 run: at 64 tokens each warp read 16 KB of x per 512 B of weights from
+//    cache, and that, not the weights, set the speed. With XS the block copies
+//    each 128-wide K slice of x into shared memory ONCE (cp.async, double
+//    buffered: the next slice is copied while the current one is used), and
+//    all of the block's column tiles read it from there. The shared-memory row
+//    is padded so the 8 rows a load instruction touches hit different banks.
 //
 // --------------------------------------------------------------- the layout
 // Tile = 8 output columns x 128 values of k. Inside a tile, lane l of a warp
@@ -67,6 +79,12 @@
 // a one-to-one map onto 0..127. So for lane t, step s uses k = 32t + 4s + 0..3:
 // A's reg0/reg2 are x[row][32t + 4s + 0,1] and [+2,3]; B's reg0/reg1 are the
 // same four k of column g. Both sides read the same lane-local 32 k values.
+//
+// Shared-memory x slice (XS): row r of a 128-wide slice is stored as 16 chunks
+// of 8 halves in the order q = 4*i + t (chunk q holds x[r][32t + 8i .. +7]),
+// followed by 32 halves of padding (row = 160 halves = 320 bytes). A 16-byte
+// read by lane (g, t) for word i hits bytes 320*g + 64*i + 16*t: the 8 lanes of
+// one shared-memory phase land in 8 different 16-byte bank groups.
 
 #include <torch/extension.h>
 #include <ATen/cuda/CUDAContext.h>
@@ -75,9 +93,10 @@
 #include <cstdint>
 
 constexpr int WARP_SIZE = 32;
-constexpr int WARPS = 8;              // warps per block, splitting K between them
+constexpr int WARPS = 8;              // warps per block
 constexpr int THREADS = WARPS * WARP_SIZE;
 constexpr int KBLOCK = 128;           // k values per tile (32 per lane)
+constexpr int XS_ROW = 160;           // halves per shared-memory x row (128 + 32 padding)
 
 // ---------------------------------------------------------------- helpers
 
@@ -90,6 +109,17 @@ __device__ __forceinline__ uint4 load_weights(const uint4* p) {
         : "l"(p));
     return v;
 }
+
+// Asynchronous 16-byte copy global -> shared (cp.async, sm_80+). src_bytes = 0
+// copies nothing and writes 16 zero bytes (used for rows past M).
+__device__ __forceinline__ void cp_async16(void* smem_dst, const void* gmem_src, int src_bytes) {
+    const uint32_t dst = static_cast<uint32_t>(__cvta_generic_to_shared(smem_dst));
+    asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;"
+                 :: "r"(dst), "l"(gmem_src), "r"(src_bytes));
+}
+__device__ __forceinline__ void cp_async_commit() { asm volatile("cp.async.commit_group;"); }
+template <int N>
+__device__ __forceinline__ void cp_async_wait() { asm volatile("cp.async.wait_group %0;" :: "n"(N)); }
 
 __device__ __forceinline__ uint32_t as_u32(half2 h) { return *reinterpret_cast<uint32_t*>(&h); }
 __device__ __forceinline__ half2 as_h2(uint32_t u) { return *reinterpret_cast<half2*>(&u); }
@@ -112,16 +142,25 @@ __device__ __forceinline__ void mma_16x8x16(float (&d)[4], uint32_t a0, uint32_t
         : "r"(a0), "r"(a1), "r"(a2), "r"(a3), "r"(b0), "r"(b1));
 }
 
+template <int M_TILES, int NT, int WK, bool XS>
+constexpr int smem_bytes() {
+    constexpr int red = WARPS * 16 * M_TILES * 8 * NT * 4;               // partial sums (FP32)
+    constexpr int xs = XS ? 2 * WK * 16 * M_TILES * XS_ROW * 2 : 0;    // 2 x slices (FP16)
+    return red > xs ? red : xs;
+}
+
 // ----------------------------------------------------------------- kernel
 //
 // Grid: x = row chunks of 16*M_TILES rows (fastest-varying, so the chunks that
 // share weights run at the same time and the repeat reads hit L2),
-//       y = column blocks of 8*NT columns.
+//       y = column blocks of (8 / WK) * 8 * NT columns.
 // Template parameters (compile-time, so every array lives in registers):
 //   M_TILES  16-row tiles per block (1, 2 or 4)
 //   NT       8-column tiles per warp (1 or 2)
 //   STAGES   K blocks each warp keeps in flight ahead of the math
-template <int M_TILES, int NT, int STAGES>
+//   WK       warps sharing one column tile (splitting its K): 1, 2, 4 or 8
+//   XS       stage x through shared memory (larger batches)
+template <int M_TILES, int NT, int STAGES, int WK, bool XS>
 __global__ void __launch_bounds__(THREADS, 2) int4_mma_kernel(
     const half* __restrict__ x,        // [M, K]
     const uint4* __restrict__ wq,      // [N/8, K/128, 32 lanes] 16-byte pieces
@@ -129,21 +168,32 @@ __global__ void __launch_bounds__(THREADS, 2) int4_mma_kernel(
     half* __restrict__ out,            // [M, N]
     int M, int N, int K, int group_size)
 {
+    extern __shared__ __align__(16) unsigned char smem[];
+    constexpr int TG = WARPS / WK;                 // column-tile groups per block
+    constexpr int ROWS = 16 * M_TILES;
+    constexpr int XS_SLICE = WK * ROWS * XS_ROW;   // halves per x buffer
+
     const int warp = threadIdx.x / WARP_SIZE;
     const int lane = threadIdx.x % WARP_SIZE;
     const int g = lane / 4;            // column inside an 8-column tile; row inside a 16-row tile
     const int t = lane % 4;            // which 32 of the 128 k values
+    const int tg = warp / WK;          // this warp's column-tile group
+    const int kw = warp % WK;          // this warp's share of K
 
     const int KB = K / KBLOCK;
     const int groups = K / group_size;
-    const int m0 = blockIdx.x * (16 * M_TILES);
-    const int tile0 = blockIdx.y * NT;                 // first 8-column tile of this block
+    const int m0 = blockIdx.x * ROWS;
+    const int tile0 = (blockIdx.y * TG + tg) * NT;     // first 8-column tile of this warp
 
     const uint4* wbase = wq + (size_t)tile0 * KB * WARP_SIZE + lane;
     const half* sbase = scales + (size_t)(8 * tile0 + g) * groups;
 
-    // This warp's K blocks: kb = warp, warp + WARPS, ...  (n_my of them)
-    const int n_my = (KB - warp + WARPS - 1) / WARPS;
+    // This warp's K blocks: kb = kw, kw + WK, ...  (n_my of them). With XS every
+    // warp runs the same number of steps (n_loop), because the block copies x
+    // together and waits at barriers; extra steps only help copy.
+    const int n_my = (KB - kw + WK - 1) / WK;
+    const int n_loop = XS ? (KB + WK - 1) / WK : n_my;
+    half* xs = reinterpret_cast<half*>(smem);
 
     float acc[M_TILES][NT][4];
 #pragma unroll
@@ -159,7 +209,7 @@ __global__ void __launch_bounds__(THREADS, 2) int4_mma_kernel(
 
     auto load_slot = [&](uint4 (&w)[NT], half (&s)[NT], int j) {
         if (j < n_my) {
-            const int kb = warp + WARPS * j;
+            const int kb = kw + WK * j;
             const int grp = (kb * KBLOCK + 32 * t) / group_size;   // the lane's 32 k share one group
 #pragma unroll
             for (int nt = 0; nt < NT; ++nt) {
@@ -169,16 +219,40 @@ __global__ void __launch_bounds__(THREADS, 2) int4_mma_kernel(
         }
     };
 
+    // XS: the whole block copies step j's x slices (one per K share kw) into
+    // buffer j % 2, asynchronously. Rows past M (and K blocks past the end) are zero.
+    auto stage_x = [&](int j) {
+        half* buf = xs + (j & 1) * XS_SLICE;
+        for (int idx = threadIdx.x; idx < WK * ROWS * 16; idx += THREADS) {
+            const int kwi = idx / (ROWS * 16), rem = idx % (ROWS * 16);
+            const int row = rem / 16, q = rem % 16, i = q / 4, tt = q % 4;
+            const int kb = kwi + WK * j, grow = m0 + row;
+            const bool ok = kb < KB && grow < M;
+            const half* src = ok ? x + (size_t)grow * K + (size_t)kb * KBLOCK + 32 * tt + 8 * i : x;
+            cp_async16(buf + (kwi * ROWS + row) * XS_ROW + q * 8, src, ok ? 16 : 0);
+        }
+        cp_async_commit();
+    };
+
 #pragma unroll
     for (int st = 0; st < STAGES; ++st) load_slot(wbuf[st], sbuf[st], st);
+    if constexpr (XS) stage_x(0);
 
-    for (int j0 = 0; j0 < n_my; j0 += STAGES) {
+    for (int j0 = 0; j0 < n_loop; j0 += STAGES) {
 #pragma unroll
         for (int st = 0; st < STAGES; ++st) {
             const int j = j0 + st;
+            if constexpr (XS) {
+                if (j < n_loop) {                       // same for every warp
+                    if (j + 1 < n_loop) { stage_x(j + 1); cp_async_wait<1>(); }
+                    else                 { cp_async_wait<0>(); }
+                    __syncthreads();                    // slice j is in shared memory
+                }
+            }
             if (j < n_my) {
-                const int kb = warp + WARPS * j;
+                const int kb = kw + WK * j;
                 const size_t kcol = (size_t)kb * KBLOCK + 32 * t;   // this lane's first k
+                const half* xsl = xs + (j & 1) * XS_SLICE + kw * ROWS * XS_ROW;
 
                 half2 s2[NT];
 #pragma unroll
@@ -201,18 +275,21 @@ __global__ void __launch_bounds__(THREADS, 2) int4_mma_kernel(
                         b[nt][2] = dequant_pair(word >> 8, s2[nt]);    // step 2i+1, k +0,+1
                         b[nt][3] = dequant_pair(word >> 12, s2[nt]);   // step 2i+1, k +2,+3
                     }
-                    // ... then one 16-row tile of activations at a time (so only
-                    // 8 activation registers are live, not 8 per tile): rows g and
-                    // g+8, 8 k values (16 bytes) from kcol + 8i. Rows past M are zeros.
+                    // ... then one 16-row tile of activations at a time: rows g
+                    // and g+8, 8 k values (16 bytes) from kcol + 8i. Rows past M are zeros.
 #pragma unroll
                     for (int mt = 0; mt < M_TILES; ++mt) {
                         uint4 a[2];
 #pragma unroll
                         for (int h = 0; h < 2; ++h) {
-                            const int row = m0 + 16 * mt + g + 8 * h;
-                            a[h] = row < M
-                                ? __ldg(reinterpret_cast<const uint4*>(x + (size_t)row * K + kcol + 8 * i))
-                                : make_uint4(0u, 0u, 0u, 0u);
+                            const int r = 16 * mt + g + 8 * h;
+                            if constexpr (XS) {
+                                a[h] = *reinterpret_cast<const uint4*>(xsl + r * XS_ROW + (4 * i + t) * 8);
+                            } else {
+                                a[h] = m0 + r < M
+                                    ? __ldg(reinterpret_cast<const uint4*>(x + (size_t)(m0 + r) * K + kcol + 8 * i))
+                                    : make_uint4(0u, 0u, 0u, 0u);
+                            }
                         }
 #pragma unroll
                         for (int nt = 0; nt < NT; ++nt) {
@@ -222,44 +299,66 @@ __global__ void __launch_bounds__(THREADS, 2) int4_mma_kernel(
                     }
                 }
             }
-            // Refill this slot with the block STAGES ahead.
+            if constexpr (XS) {
+                if (j < n_loop) __syncthreads();        // everyone is done with buffer j % 2
+            }
+            // Refill this slot with the K block STAGES ahead.
             load_slot(wbuf[st], sbuf[st], j + STAGES);
         }
     }
 
-    // ---- add the 8 warps' partial sums (fixed order) and write FP16
-    constexpr int ROWS = 16 * M_TILES, COLS = 8 * NT;
-    __shared__ float red[WARPS][ROWS][COLS];
+    // ---- add the WK partial sums of each column tile (fixed order) and write FP16
+    constexpr int COLS = 8 * NT;                 // columns per warp
+    constexpr int COLS_BLOCK = TG * COLS;        // columns per block
+    __syncthreads();                             // (shared memory is reused below)
+    float* red = reinterpret_cast<float*>(smem);   // [WARPS][ROWS][COLS]
 #pragma unroll
     for (int mt = 0; mt < M_TILES; ++mt)
 #pragma unroll
         for (int nt = 0; nt < NT; ++nt) {
             const int r = 16 * mt + g, c = 8 * nt + 2 * t;
-            red[warp][r][c] = acc[mt][nt][0];
-            red[warp][r][c + 1] = acc[mt][nt][1];
-            red[warp][r + 8][c] = acc[mt][nt][2];
-            red[warp][r + 8][c + 1] = acc[mt][nt][3];
+            float* base = red + (size_t)warp * ROWS * COLS;
+            base[r * COLS + c] = acc[mt][nt][0];
+            base[r * COLS + c + 1] = acc[mt][nt][1];
+            base[(r + 8) * COLS + c] = acc[mt][nt][2];
+            base[(r + 8) * COLS + c + 1] = acc[mt][nt][3];
         }
     __syncthreads();
 
     const int rows_here = min(ROWS, M - m0);
-    for (int idx = threadIdx.x; idx < rows_here * COLS; idx += THREADS) {
-        const int r = idx / COLS, c = idx % COLS;
+    for (int idx = threadIdx.x; idx < rows_here * COLS_BLOCK; idx += THREADS) {
+        const int r = idx / COLS_BLOCK, c = idx % COLS_BLOCK;
+        const int tgi = c / COLS, cl = c % COLS;
         float sum = 0.f;
 #pragma unroll
-        for (int w = 0; w < WARPS; ++w) sum += red[w][r][c];
-        out[(size_t)(m0 + r) * N + 8 * tile0 + c] = __float2half_rn(sum);
+        for (int k = 0; k < WK; ++k) sum += red[((size_t)(tgi * WK + k) * ROWS + r) * COLS + cl];
+        out[(size_t)(m0 + r) * N + (size_t)blockIdx.y * COLS_BLOCK + c] = __float2half_rn(sum);
     }
 }
 
 // ------------------------------------------------------------------ launch
 
-template <int M_TILES, int NT, int STAGES>
+template <int M_TILES, int NT, int STAGES, int WK, bool XS>
 static void launch(const torch::Tensor& x, const torch::Tensor& wq, const torch::Tensor& scales,
                    torch::Tensor& out, int N, int group_size) {
     const int M = x.size(0), K = x.size(1);
-    const dim3 grid((M + 16 * M_TILES - 1) / (16 * M_TILES), N / (8 * NT));
-    int4_mma_kernel<M_TILES, NT, STAGES><<<grid, THREADS, 0, at::cuda::getCurrentCUDAStream()>>>(
+    constexpr int cols_block = (WARPS / WK) * 8 * NT;
+    TORCH_CHECK(N % cols_block == 0, "N = ", N, " is not a multiple of ", cols_block,
+                " (columns per block for this WK)");
+    constexpr int smem = smem_bytes<M_TILES, NT, WK, XS>();
+    TORCH_CHECK(smem <= 160 * 1024, "this variant with WK = ", WK, " needs ", smem,
+                " bytes of shared memory; use a smaller WK");
+    auto kernel = int4_mma_kernel<M_TILES, NT, STAGES, WK, XS>;
+    if constexpr (smem > 48 * 1024) {
+        // More than 48 KB of dynamic shared memory must be allowed explicitly (once).
+        static bool attr_set = false;
+        if (!attr_set) {
+            C10_CUDA_CHECK(cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, smem));
+            attr_set = true;
+        }
+    }
+    const dim3 grid((M + 16 * M_TILES - 1) / (16 * M_TILES), N / cols_block);
+    kernel<<<grid, THREADS, smem, at::cuda::getCurrentCUDAStream()>>>(
         reinterpret_cast<const half*>(x.data_ptr<at::Half>()),
         reinterpret_cast<const uint4*>(wq.data_ptr<int32_t>()),
         reinterpret_cast<const half*>(scales.data_ptr<at::Half>()),
@@ -268,11 +367,23 @@ static void launch(const torch::Tensor& x, const torch::Tensor& wq, const torch:
     C10_CUDA_KERNEL_LAUNCH_CHECK();
 }
 
+template <int M_TILES, int NT, int STAGES, bool XS>
+static void launch_wk(int wk, const torch::Tensor& x, const torch::Tensor& wq,
+                      const torch::Tensor& scales, torch::Tensor& out, int N, int gs) {
+    switch (wk) {
+        case 1: launch<M_TILES, NT, STAGES, 1, XS>(x, wq, scales, out, N, gs); break;
+        case 2: launch<M_TILES, NT, STAGES, 2, XS>(x, wq, scales, out, N, gs); break;
+        case 4: launch<M_TILES, NT, STAGES, 4, XS>(x, wq, scales, out, N, gs); break;
+        case 8: launch<M_TILES, NT, STAGES, 8, XS>(x, wq, scales, out, N, gs); break;
+        default: TORCH_CHECK(false, "wk must be 1, 2, 4 or 8, got ", wk);
+    }
+}
+
 // Python entry point:
-//   int4_matmul(x [M, K] fp16, wq [N/8, K/128, 32, 4] int32, scales [N, K/G] fp16, G, variant)
-// variant picks the tile shape (chosen in __init__.py from M; see the table there).
+//   int4_matmul(x [M, K] fp16, wq [N/8, K/128, 32, 4] int32, scales [N, K/G] fp16, G, variant, wk)
+// variant picks the tile shape and wk the K split (both chosen in __init__.py).
 torch::Tensor int4_matmul(torch::Tensor x, torch::Tensor wq, torch::Tensor scales,
-                          int64_t group_size, int64_t variant) {
+                          int64_t group_size, int64_t variant, int64_t wk) {
     TORCH_CHECK(x.is_cuda() && x.scalar_type() == at::kHalf && x.dim() == 2 && x.is_contiguous(),
                 "x must be a contiguous 2-D FP16 CUDA tensor");
     TORCH_CHECK(wq.is_cuda() && wq.scalar_type() == at::kInt && wq.is_contiguous() && wq.dim() == 4,
@@ -292,12 +403,12 @@ torch::Tensor int4_matmul(torch::Tensor x, torch::Tensor wq, torch::Tensor scale
 
     auto out = torch::empty({M, N}, x.options());
     if (M == 0) return out;
-    const int n = (int)N, gs = (int)group_size;
+    const int n = (int)N, gs = (int)group_size, w = (int)wk;
     switch (variant) {
-        case 0: launch<1, 1, 4>(x, wq, scales, out, n, gs); break;   // M <= 4
-        case 1: launch<1, 2, 4>(x, wq, scales, out, n, gs); break;   // M <= 16
-        case 2: launch<2, 2, 2>(x, wq, scales, out, n, gs); break;   // M <= 32
-        case 3: launch<4, 1, 2>(x, wq, scales, out, n, gs); break;   // M > 32, 64-row chunks
+        case 0: launch_wk<1, 1, 8, false>(w, x, wq, scales, out, n, gs); break;   // M <= 4
+        case 1: launch_wk<1, 2, 4, false>(w, x, wq, scales, out, n, gs); break;   // M <= 16
+        case 2: launch_wk<2, 2, 4, true>(w, x, wq, scales, out, n, gs); break;    // M <= 32
+        case 3: launch_wk<4, 2, 2, true>(w, x, wq, scales, out, n, gs); break;    // M > 32, 64-row chunks
         default: TORCH_CHECK(false, "unknown variant ", variant);
     }
     return out;
