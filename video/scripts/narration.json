@@ -1,0 +1,80 @@
+{
+  "_note": "One entry per scene. 'say' is what the voice speaks (spelled for pronunciation); 'cap' is the on-screen caption. Numbers: final CARC A100 run (2026-11-29), mlp_up layer 4096->28672, batch 1, group size 128.",
+  "voice": "en-US-AndrewMultilingualNeural",
+  "rate": "+8%",
+  "scenes": [
+    {
+      "id": "hook",
+      "lines": [
+        { "say": "Every word an AI writes comes from one thing, done over and over... matrix multiplication.", "cap": "Every word an AI writes comes from one thing, done over and over: matrix multiplication." },
+        { "say": "Let's see how. And how five GPU kernels each do it their own way.", "cap": "Let's see how, and how five GPU kernels each do it their own way." }
+      ]
+    },
+    {
+      "id": "word",
+      "lines": [
+        { "say": "Say the model has just read: \"The GPU is\".", "cap": "Say the model has just read: \"The GPU is\"." },
+        { "say": "Those words become a vector. Basically, a list of numbers.", "cap": "Those words become a vector: a list of numbers." },
+        { "say": "It gets multiplied by huge weight matrices, layer after layer, until every word in the vocabulary has a score.", "cap": "It gets multiplied by huge weight matrices, layer after layer, until every word in the vocabulary has a score." },
+        { "say": "The top one wins. \"Fast\". Then it all runs again, for the next word.", "cap": "The top one wins: \"fast\". Then it all runs again for the next word." }
+      ]
+    },
+    {
+      "id": "int4",
+      "lines": [
+        { "say": "Here's the catch. For one word, the math is easy. Moving the weights out of memory is the slow part.", "cap": "Here's the catch: for one word, the math is easy. Moving the weights out of memory is the slow part." },
+        { "say": "So we shrink them, from sixteen bits to four. Four times less to read, unpacked on the fly.", "cap": "So we shrink them from 16 bits to 4: four times less to read, unpacked on the fly." }
+      ]
+    },
+    {
+      "id": "cublas",
+      "lines": [
+        { "say": "First, cue-blass. NVIDIA's library, and our baseline.", "cap": "First, cuBLAS: NVIDIA's library, and our baseline." },
+        { "say": "It reads the full sixteen-bit weights, already close to the memory speed limit. About a hundred fifty-eight microseconds.", "cap": "It reads the full 16-bit weights, already close to the memory speed limit: about 158 microseconds." }
+      ]
+    },
+    {
+      "id": "torchao",
+      "lines": [
+        { "say": "Next, Torch A O, PyTorch's four-bit kernel. It reorders the weights ahead of time, into the shape tensor cores like.", "cap": "Next, TorchAO, PyTorch's 4-bit kernel. It reorders the weights ahead of time into the shape tensor cores like." },
+        { "say": "Then it unpacks them right in registers. Fifty-seven microseconds.", "cap": "Then it unpacks them right in registers: 57 microseconds." }
+      ]
+    },
+    {
+      "id": "marlin",
+      "lines": [
+        { "say": "Then there's Marlin, the kernel inside v L L M. It loads the next tiles from memory while the tensor cores are still busy with this one, so memory never waits.", "cap": "Then there's Marlin, the kernel inside vLLM. It loads the next tiles from memory while the tensor cores work on this one, so memory never waits." },
+        { "say": "Fifty microseconds. And with sixteen requests at once, it still takes just fifty-three.", "cap": "50 microseconds. And with 16 requests at once, it still takes just 53." }
+      ]
+    },
+    {
+      "id": "triton",
+      "lines": [
+        { "say": "Our Triton kernel is written in Python, and thinks in tiles. Each program unpacks a block of weights, and multiplies.", "cap": "Our Triton kernel is written in Python and thinks in tiles. Each program unpacks a block of weights and multiplies." },
+        { "say": "But with one word, there weren't enough tiles to fill the GPU. So we split the long dimension too.", "cap": "With one word, there weren't enough tiles to fill the GPU, so we split the long dimension too." },
+        { "say": "About a hundred thirty-six microseconds.", "cap": "About 136 microseconds." }
+      ]
+    },
+    {
+      "id": "cuda",
+      "lines": [
+        { "say": "And our CUDA kernel controls every thread. Thirty-two threads, one warp, share one output column.", "cap": "Our CUDA kernel controls every thread. 32 threads, one warp, share one output column." },
+        { "say": "Each one grabs weights right next to its neighbor's, so the warp reads memory in one clean sweep.", "cap": "Each grabs weights right next to its neighbor's, so the warp reads memory in one clean sweep." },
+        { "say": "Then they pass their sums to each other. Seventy-one microseconds.", "cap": "Then they pass their sums to each other: 71 microseconds." }
+      ]
+    },
+    {
+      "id": "scores",
+      "lines": [
+        { "say": "Side by side. Cue-blass, one fifty-eight. Triton, one thirty-six. Our CUDA, seventy-one. Torch A O, fifty-seven. And Marlin, fifty.", "cap": "cuBLAS 158 · Triton 136 · our CUDA 71 · TorchAO 57 · Marlin 50 (µs)." }
+      ]
+    },
+    {
+      "id": "outro",
+      "lines": [
+        { "say": "Same math. Five strategies. One word at a time, the winner moves the fewest bytes, and keeps the whole GPU busy.", "cap": "Same math, five strategies. One word at a time, the winner moves the fewest bytes and keeps the whole GPU busy." },
+        { "say": "And that's how the next word shows up faster.", "cap": "That's how the next word shows up faster." }
+      ]
+    }
+  ]
+}

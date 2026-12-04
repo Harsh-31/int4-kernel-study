@@ -1,0 +1,1 @@
+trim1|en-US-AndrewMultilingualNeural|+8%|Each one grabs weights right next to its neighbor's, so the warp reads memory in one clean sweep.

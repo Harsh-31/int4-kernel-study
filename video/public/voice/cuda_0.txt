@@ -1,0 +1,1 @@
+trim1|en-US-AndrewMultilingualNeural|+8%|And our CUDA kernel controls every thread. Thirty-two threads, one warp, share one output column.

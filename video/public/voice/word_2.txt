@@ -1,0 +1,1 @@
+trim1|en-US-AndrewMultilingualNeural|+8%|It gets multiplied by huge weight matrices, layer after layer, until every word in the vocabulary has a score.

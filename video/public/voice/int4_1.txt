@@ -1,0 +1,1 @@
+trim1|en-US-AndrewMultilingualNeural|+8%|So we shrink them, from sixteen bits to four. Four times less to read, unpacked on the fly.

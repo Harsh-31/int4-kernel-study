@@ -1,0 +1,1 @@
+trim1|en-US-AndrewMultilingualNeural|+8%|Every word an AI writes comes from one thing, done over and over... matrix multiplication.

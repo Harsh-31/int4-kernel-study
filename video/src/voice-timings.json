@@ -1,0 +1,193 @@
+{
+  "voice": "en-US-AndrewMultilingualNeural",
+  "scenes": [
+    {
+      "id": "hook",
+      "lines": [
+        {
+          "file": "voice/hook_0.mp3",
+          "sec": 5.402,
+          "cap": "Every word an AI writes comes from one thing, done over and over: matrix multiplication.",
+          "say": "Every word an AI writes comes from one thing, done over and over... matrix multiplication."
+        },
+        {
+          "file": "voice/hook_1.mp3",
+          "sec": 3.738,
+          "cap": "Let's see how, and how five GPU kernels each do it their own way.",
+          "say": "Let's see how. And how five GPU kernels each do it their own way."
+        }
+      ]
+    },
+    {
+      "id": "word",
+      "lines": [
+        {
+          "file": "voice/word_0.mp3",
+          "sec": 2.997,
+          "cap": "Say the model has just read: \"The GPU is\".",
+          "say": "Say the model has just read: \"The GPU is\"."
+        },
+        {
+          "file": "voice/word_1.mp3",
+          "sec": 3.496,
+          "cap": "Those words become a vector: a list of numbers.",
+          "say": "Those words become a vector. Basically, a list of numbers."
+        },
+        {
+          "file": "voice/word_2.mp3",
+          "sec": 7.012,
+          "cap": "It gets multiplied by huge weight matrices, layer after layer, until every word in the vocabulary has a score.",
+          "say": "It gets multiplied by huge weight matrices, layer after layer, until every word in the vocabulary has a score."
+        },
+        {
+          "file": "voice/word_3.mp3",
+          "sec": 3.886,
+          "cap": "The top one wins: \"fast\". Then it all runs again for the next word.",
+          "say": "The top one wins. \"Fast\". Then it all runs again, for the next word."
+        }
+      ]
+    },
+    {
+      "id": "int4",
+      "lines": [
+        {
+          "file": "voice/int4_0.mp3",
+          "sec": 6.125,
+          "cap": "Here's the catch: for one word, the math is easy. Moving the weights out of memory is the slow part.",
+          "say": "Here's the catch. For one word, the math is easy. Moving the weights out of memory is the slow part."
+        },
+        {
+          "file": "voice/int4_1.mp3",
+          "sec": 5.546,
+          "cap": "So we shrink them from 16 bits to 4: four times less to read, unpacked on the fly.",
+          "say": "So we shrink them, from sixteen bits to four. Four times less to read, unpacked on the fly."
+        }
+      ]
+    },
+    {
+      "id": "cublas",
+      "lines": [
+        {
+          "file": "voice/cublas_0.mp3",
+          "sec": 3.506,
+          "cap": "First, cuBLAS: NVIDIA's library, and our baseline.",
+          "say": "First, cue-blass. NVIDIA's library, and our baseline."
+        },
+        {
+          "file": "voice/cublas_1.mp3",
+          "sec": 7.092,
+          "cap": "It reads the full 16-bit weights, already close to the memory speed limit: about 158 microseconds.",
+          "say": "It reads the full sixteen-bit weights, already close to the memory speed limit. About a hundred fifty-eight microseconds."
+        }
+      ]
+    },
+    {
+      "id": "torchao",
+      "lines": [
+        {
+          "file": "voice/torchao_0.mp3",
+          "sec": 7.434,
+          "cap": "Next, TorchAO, PyTorch's 4-bit kernel. It reorders the weights ahead of time into the shape tensor cores like.",
+          "say": "Next, Torch A O, PyTorch's four-bit kernel. It reorders the weights ahead of time, into the shape tensor cores like."
+        },
+        {
+          "file": "voice/torchao_1.mp3",
+          "sec": 4.502,
+          "cap": "Then it unpacks them right in registers: 57 microseconds.",
+          "say": "Then it unpacks them right in registers. Fifty-seven microseconds."
+        }
+      ]
+    },
+    {
+      "id": "marlin",
+      "lines": [
+        {
+          "file": "voice/marlin_0.mp3",
+          "sec": 9.43,
+          "cap": "Then there's Marlin, the kernel inside vLLM. It loads the next tiles from memory while the tensor cores work on this one, so memory never waits.",
+          "say": "Then there's Marlin, the kernel inside v L L M. It loads the next tiles from memory while the tensor cores are still busy with this one, so memory never waits."
+        },
+        {
+          "file": "voice/marlin_1.mp3",
+          "sec": 4.997,
+          "cap": "50 microseconds. And with 16 requests at once, it still takes just 53.",
+          "say": "Fifty microseconds. And with sixteen requests at once, it still takes just fifty-three."
+        }
+      ]
+    },
+    {
+      "id": "triton",
+      "lines": [
+        {
+          "file": "voice/triton_0.mp3",
+          "sec": 7.706,
+          "cap": "Our Triton kernel is written in Python and thinks in tiles. Each program unpacks a block of weights and multiplies.",
+          "say": "Our Triton kernel is written in Python, and thinks in tiles. Each program unpacks a block of weights, and multiplies."
+        },
+        {
+          "file": "voice/triton_1.mp3",
+          "sec": 5.517,
+          "cap": "With one word, there weren't enough tiles to fill the GPU, so we split the long dimension too.",
+          "say": "But with one word, there weren't enough tiles to fill the GPU. So we split the long dimension too."
+        },
+        {
+          "file": "voice/triton_2.mp3",
+          "sec": 2.323,
+          "cap": "About 136 microseconds.",
+          "say": "About a hundred thirty-six microseconds."
+        }
+      ]
+    },
+    {
+      "id": "cuda",
+      "lines": [
+        {
+          "file": "voice/cuda_0.mp3",
+          "sec": 6.934,
+          "cap": "Our CUDA kernel controls every thread. 32 threads, one warp, share one output column.",
+          "say": "And our CUDA kernel controls every thread. Thirty-two threads, one warp, share one output column."
+        },
+        {
+          "file": "voice/cuda_1.mp3",
+          "sec": 5.836,
+          "cap": "Each grabs weights right next to its neighbor's, so the warp reads memory in one clean sweep.",
+          "say": "Each one grabs weights right next to its neighbor's, so the warp reads memory in one clean sweep."
+        },
+        {
+          "file": "voice/cuda_2.mp3",
+          "sec": 3.88,
+          "cap": "Then they pass their sums to each other: 71 microseconds.",
+          "say": "Then they pass their sums to each other. Seventy-one microseconds."
+        }
+      ]
+    },
+    {
+      "id": "scores",
+      "lines": [
+        {
+          "file": "voice/scores_0.mp3",
+          "sec": 10.669,
+          "cap": "cuBLAS 158 \u00b7 Triton 136 \u00b7 our CUDA 71 \u00b7 TorchAO 57 \u00b7 Marlin 50 (\u00b5s).",
+          "say": "Side by side. Cue-blass, one fifty-eight. Triton, one thirty-six. Our CUDA, seventy-one. Torch A O, fifty-seven. And Marlin, fifty."
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "lines": [
+        {
+          "file": "voice/outro_0.mp3",
+          "sec": 7.364,
+          "cap": "Same math, five strategies. One word at a time, the winner moves the fewest bytes and keeps the whole GPU busy.",
+          "say": "Same math. Five strategies. One word at a time, the winner moves the fewest bytes, and keeps the whole GPU busy."
+        },
+        {
+          "file": "voice/outro_1.mp3",
+          "sec": 1.85,
+          "cap": "That's how the next word shows up faster.",
+          "say": "And that's how the next word shows up faster."
+        }
+      ]
+    }
+  ]
+}

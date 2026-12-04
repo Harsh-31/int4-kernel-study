@@ -1,0 +1,1 @@
+trim1|en-US-AndrewMultilingualNeural|+8%|It reads the full sixteen-bit weights, already close to the memory speed limit. About a hundred fifty-eight microseconds.

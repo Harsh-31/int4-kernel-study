@@ -1,0 +1,21 @@
+{
+  "name": "int4-kernel-explainer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "2-minute explainer video: how cuBLAS, TorchAO, Triton and CUDA kernels do the matrix multiply behind each generated word",
+  "scripts": {
+    "voice": ".venv/bin/python scripts/gen_voice.py",
+    "sfx": "node scripts/gen-sfx.mjs",
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts KernelExplainer out/int4_kernels_explainer.mp4 --codec h264 --crf 16"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.548",
+    "@remotion/google-fonts": "^4.0.548",
+    "@types/react": "^19.3.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.548",
+    "typescript": "^5.9.3"
+  }
+}

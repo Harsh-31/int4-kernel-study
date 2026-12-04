@@ -1,0 +1,1 @@
+trim1|en-US-AndrewMultilingualNeural|+8%|Same math. Five strategies. One word at a time, the winner moves the fewest bytes, and keeps the whole GPU busy.

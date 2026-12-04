@@ -1,0 +1,1 @@
+trim1|en-US-AndrewMultilingualNeural|+8%|Next, Torch A O, PyTorch's four-bit kernel. It reorders the weights ahead of time, into the shape tensor cores like.
