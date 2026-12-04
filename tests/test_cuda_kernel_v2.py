@@ -7,7 +7,7 @@ CPU (run anywhere):
     mma.m16n8k16) gives x @ w: this checks the weight layout, the nibble order,
     the K permutation and the "magic number" unpacking without a GPU;
   * the tile-shape choice per batch size.
-GPU (run via Slurm or Modal; the first test compiles the kernel):
+GPU (run via Slurm; the first test compiles the kernel):
   * reference_weights() decodes the packed data exactly;
   * the kernel passes the precision-matched rule (FP16: <= 2x cuBLAS FP16's
     error) on all four layers at every full-sweep batch size, at every group
