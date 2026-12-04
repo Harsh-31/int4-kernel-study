@@ -1,0 +1,38 @@
+=== job 15191044 on b11-09.hpc.usc.edu at 2026-12-02 00:18:53 UTC ===
+[env] which python:   /scratch1/sv57690/int4-env/bin/python
+[env] python version: Python 3.11.18
+[env] sys.prefix:     /scratch1/sv57690/int4-env
+[env] activated /scratch1/sv57690/int4-env
+[env] CUDA_HOME=/scratch1/sv57690/int4-env/lib/python3.11/site-packages/nvidia/cu13 (release 13.0)
+[env] threads: OPENBLAS=8 OMP=8 MKL=8
+[env] PIP_CACHE_DIR=/scratch1/sv57690/cache/pip CONDA_PKGS_DIRS=/scratch1/sv57690/cache/conda_pkgs HF_HOME=/scratch1/sv57690/hf_cache
+name, driver_version
+NVIDIA A40, 580.159.04
+=== pytest tests/test_cuda_kernel_v2.py ===
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /scratch1/sv57690/int4-env/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch1/sv57690/int4-kernel-study
+plugins: anyio-4.16.0
+collecting ... collected 17 items
+
+tests/test_cuda_kernel_v2.py::test_pack_unpack_round_trip PASSED         [  5%]
+tests/test_cuda_kernel_v2.py::test_simulated_tensor_core_fragments_compute_x_times_w[32] PASSED [ 11%]
+tests/test_cuda_kernel_v2.py::test_simulated_tensor_core_fragments_compute_x_times_w[128] PASSED [ 17%]
+tests/test_cuda_kernel_v2.py::test_variant_choice PASSED                 [ 23%]
+tests/test_cuda_kernel_v2.py::test_packed_weights_decode_exactly[attn_qkv] PASSED [ 29%]
+tests/test_cuda_kernel_v2.py::test_packed_weights_decode_exactly[attn_out] PASSED [ 35%]
+tests/test_cuda_kernel_v2.py::test_packed_weights_decode_exactly[mlp_up] PASSED [ 41%]
+tests/test_cuda_kernel_v2.py::test_packed_weights_decode_exactly[mlp_down] PASSED [ 47%]
+tests/test_cuda_kernel_v2.py::test_cuda_kernel_v2_passes_correctness[attn_qkv] PASSED [ 52%]
+tests/test_cuda_kernel_v2.py::test_cuda_kernel_v2_passes_correctness[attn_out] PASSED [ 58%]
+tests/test_cuda_kernel_v2.py::test_cuda_kernel_v2_passes_correctness[mlp_up] PASSED [ 64%]
+tests/test_cuda_kernel_v2.py::test_cuda_kernel_v2_passes_correctness[mlp_down] PASSED [ 70%]
+tests/test_cuda_kernel_v2.py::test_every_group_size[32] PASSED           [ 76%]
+tests/test_cuda_kernel_v2.py::test_every_group_size[64] PASSED           [ 82%]
+tests/test_cuda_kernel_v2.py::test_every_group_size[128] PASSED          [ 88%]
+tests/test_cuda_kernel_v2.py::test_batch_sizes_that_do_not_fill_a_tile PASSED [ 94%]
+tests/test_cuda_kernel_v2.py::test_asymmetric_is_refused PASSED          [100%]
+
+============================= 17 passed in 20.74s ==============================
+=== done at 2026-12-02 00:19:59 UTC ===

@@ -14,7 +14,8 @@ from the kernel's own packed weights. No timing.
 The real weights must already be cached (models/llama3-8b_layer<L>.safetensors,
 made by `python -m analysis.real_weight_error` on your computer, then copied to
 the GPU machine); this script never downloads. Run it on a GPU node through a
-Slurm job, never on the login node.
+Slurm job (on CARC: `sbatch carc/jobs/real_weight_check.sh`), never on the
+login node.
 
 Writes results/real_weight_check_<gpu>_<time>.csv. Exits with an error if any
 case fails.
@@ -52,7 +53,7 @@ def main() -> None:
                         help="subset of impls/ (default: every implemented one)")
     args = parser.parse_args()
     if not torch.cuda.is_available():
-        sys.exit("needs a GPU (run it on a GPU node through a Slurm job)")
+        sys.exit("needs a GPU (on CARC: sbatch carc/jobs/real_weight_check.sh)")
 
     impls = discover_impls()
     if args.impls:

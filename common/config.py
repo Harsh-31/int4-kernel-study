@@ -9,6 +9,8 @@ comes from that file. Import from here instead of hard-coding values.
         K, N = shape["K"], shape["N"]
 """
 
+from __future__ import annotations
+
 from functools import lru_cache
 from pathlib import Path
 

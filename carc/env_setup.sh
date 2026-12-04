@@ -3,7 +3,10 @@
 #
 # Two ways to use this file (both from the repo root):
 #
-#   bash carc/env_setup.sh      # CREATE the environment and install packages (once)
+#   bash carc/env_setup.sh      # CREATE the environment and install packages (once).
+#                               # On CARC run this inside carc/jobs/setup_env.sh (a CPU
+#                               # job): llguidance compiles from Rust source there, and
+#                               # the login node's thread limit crashes that compile.
 #   source carc/env_setup.sh    # LOAD modules and ACTIVATE the environment
 #                               # (what the Slurm jobs in carc/jobs/ do)
 #
@@ -17,7 +20,7 @@
 #
 # Options (environment variables; set any of them before running/sourcing to override):
 #   INT4_ENV_PREFIX  full path of the environment
-#                    (default: /project2/prasanna_933/hsharma9/int4-env).
+#                    (default: /project2/prasanna_933/${USER}/int4-env).
 #                    /project2 instead of home because vLLM + PyTorch take
 #                    roughly 10 GB. Set it to an EMPTY string to use a named
 #                    environment (INT4_ENV) in conda's default location instead.
@@ -25,9 +28,9 @@
 #                    (default: int4-study)
 #   PYTHON_VERSION   Python for a NEW environment (default: 3.11, the version of
 #                    the existing int4-env). Ignored if the environment exists.
-#   PIP_CACHE_DIR    pip download cache   (default: /scratch1/hsharma9/cache/pip)
-#   CONDA_PKGS_DIRS  conda package cache  (default: /scratch1/hsharma9/cache/conda_pkgs)
-#   HF_HOME          Hugging Face cache for model weights (default: /scratch1/hsharma9/hf_cache)
+#   PIP_CACHE_DIR    pip download cache   (default: /scratch1/${USER}/cache/pip)
+#   CONDA_PKGS_DIRS  conda package cache  (default: /scratch1/${USER}/cache/conda_pkgs)
+#   HF_HOME          Hugging Face cache for model weights (default: /scratch1/${USER}/hf_cache)
 #   OPENBLAS_NUM_THREADS, OMP_NUM_THREADS, MKL_NUM_THREADS
 #                    CPU threads for numpy/torch math libraries (default: 1 each).
 #                    Job scripts can raise them to $SLURM_CPUS_PER_TASK.
@@ -50,12 +53,12 @@
 
 # "${VAR-default}" (no colon) keeps an explicitly empty INT4_ENV_PREFIX empty,
 # which selects the named-environment mode below.
-export INT4_ENV_PREFIX="${INT4_ENV_PREFIX-/project2/prasanna_933/hsharma9/int4-env}"
+export INT4_ENV_PREFIX="${INT4_ENV_PREFIX-/project2/prasanna_933/${USER}/int4-env}"
 INT4_ENV="${INT4_ENV:-int4-study}"
 PYTHON_VERSION="${PYTHON_VERSION:-3.11}"
-export PIP_CACHE_DIR="${PIP_CACHE_DIR:-/scratch1/hsharma9/cache/pip}"
-export CONDA_PKGS_DIRS="${CONDA_PKGS_DIRS:-/scratch1/hsharma9/cache/conda_pkgs}"
-export HF_HOME="${HF_HOME:-/scratch1/hsharma9/hf_cache}"
+export PIP_CACHE_DIR="${PIP_CACHE_DIR:-/scratch1/${USER}/cache/pip}"
+export CONDA_PKGS_DIRS="${CONDA_PKGS_DIRS:-/scratch1/${USER}/cache/conda_pkgs}"
+export HF_HOME="${HF_HOME:-/scratch1/${USER}/hf_cache}"
 mkdir -p "$PIP_CACHE_DIR" "$CONDA_PKGS_DIRS" "$HF_HOME"
 
 # CPU thread pools. OpenBLAS (loaded by numpy), OpenMP and MKL each start one
@@ -222,6 +225,29 @@ fi
 # (No -u: Lmod and conda's activate scripts reference unset variables.)
 set -eo pipefail
 
+# pip unpacks multi-GB wheels (torch, vLLM, CUDA libraries) in a temp folder.
+# The login node's /tmp is small and cleaned by the system; a file vanishing
+# mid-download shows up as "OSError: Connection broken: FileNotFoundError".
+# Use a temp folder on /scratch1 instead, and retry slow or dropped downloads.
+export TMPDIR="${INT4_TMPDIR:-/scratch1/${USER}/tmp}"
+mkdir -p "$TMPDIR"
+export PIP_RETRIES=10 PIP_TIMEOUT=120
+# Prefer an older prebuilt wheel over compiling from source when both satisfy
+# the requirements (fewer, faster, more reliable installs).
+export PIP_PREFER_BINARY=1
+
+pip_install() {
+    # A few attempts: on a busy login node a big download can still drop.
+    # Already-installed packages are skipped, so a retry only redoes what failed.
+    local i
+    for i in 1 2 3; do
+        python -m pip install "$@" && return 0
+        echo "[env] pip install failed (attempt $i of 3); retrying in 15 s" >&2
+        sleep 15
+    done
+    return 1
+}
+
 load_modules
 
 if env_exists; then
@@ -232,6 +258,9 @@ else
     conda create -y "${CONDA_TARGET[@]}" "python=$PYTHON_VERSION"
 fi
 activate_env
+# .int4_setup_ok marks a COMPLETE install (carc/run_on_carc.sh checks it). Remove
+# it first, so an install that fails halfway is never mistaken for a finished one.
+rm -f "$CONDA_PREFIX/.int4_setup_ok"
 # Must pass BEFORE installing anything, or pip would install into the wrong Python.
 check_python || env_fail "python is not the interpreter of $ENV_LABEL (see above)"
 python -m pip install --upgrade pip
@@ -239,7 +268,7 @@ python -m pip install --upgrade pip
 # 1. vLLM first. vLLM pins an exact PyTorch (and Triton) version; installing it
 #    first lets pip pick that version instead of whatever torch is newest.
 #    Downloads are cached in $PIP_CACHE_DIR on /scratch1, so re-running is fast.
-python -m pip install vllm
+pip_install vllm
 
 # 2. Freeze the torch/triton versions vLLM chose, and pass them as a pip
 #    constraint below. Without this, installing TorchAO could
@@ -254,7 +283,7 @@ cat "$CONSTRAINTS"
 # 3. The rest. pyyaml loads config/workloads.yaml; pytest runs tests/;
 #    matplotlib draws the report figures (analysis/plots.py).
 #    (No bitblas: excluded, see the CUDA toolkit note at the top.)
-python -m pip install -c "$CONSTRAINTS" triton torchao pyyaml pytest matplotlib
+pip_install -c "$CONSTRAINTS" triton torchao pyyaml pytest matplotlib
 
 # 4. CUDA compiler matching PyTorch. Read the exact cuda-toolkit version torch
 #    depends on (e.g. torch 2.11.0+cu130 requires cuda-toolkit==13.0.2) and
@@ -274,7 +303,7 @@ if [[ -z "$CUDA_TOOLKIT_VERSION" ]]; then
     env_fail "installed torch does not declare a cuda-toolkit==X dependency; cannot pick a matching nvcc automatically"
 fi
 echo "[env] installing cuda-toolkit[$CUDA_EXTRAS]==$CUDA_TOOLKIT_VERSION (matches torch)"
-python -m pip install -c "$CONSTRAINTS" "cuda-toolkit[$CUDA_EXTRAS]==$CUDA_TOOLKIT_VERSION"
+pip_install -c "$CONSTRAINTS" "cuda-toolkit[$CUDA_EXTRAS]==$CUDA_TOOLKIT_VERSION"
 
 echo
 echo "[env] installed versions in $ENV_LABEL:"
@@ -292,3 +321,6 @@ if [[ "$TORCH_CUDA" == "$NVCC_CUDA" ]]; then
 else
     echo "[env] WARNING: nvcc CUDA $NVCC_CUDA does not match torch CUDA $TORCH_CUDA" >&2
 fi
+
+touch "$CONDA_PREFIX/.int4_setup_ok"
+echo "[env] setup complete: $ENV_LABEL"

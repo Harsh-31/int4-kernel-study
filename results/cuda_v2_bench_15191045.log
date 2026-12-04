@@ -1,0 +1,1015 @@
+=== job 15191045 on b04-14.hpc.usc.edu at 2026-12-01 12:30:15 UTC ===
+[env] which python:   /scratch1/sv57690/int4-env/bin/python
+[env] python version: Python 3.11.18
+[env] sys.prefix:     /scratch1/sv57690/int4-env
+[env] activated /scratch1/sv57690/int4-env
+[env] CUDA_HOME=/scratch1/sv57690/int4-env/lib/python3.11/site-packages/nvidia/cu13 (release 13.0)
+[env] threads: OPENBLAS=8 OMP=8 MKL=8
+[env] PIP_CACHE_DIR=/scratch1/sv57690/cache/pip CONDA_PKGS_DIRS=/scratch1/sv57690/cache/conda_pkgs HF_HOME=/scratch1/sv57690/hf_cache
+Tue Dec  1 04:31:21 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.159.04             Driver Version: 580.159.04     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100 80GB PCIe          On  |   00000000:21:00.0 Off |                    0 |
+| N/A   27C    P0             43W /  300W |       0MiB /  81920MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+
+=== 1. GPU tests: CUDA v1 and v2 ===
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /scratch1/sv57690/int4-env/bin/python
+cachedir: .pytest_cache
+rootdir: /scratch1/sv57690/int4-kernel-study
+plugins: anyio-4.16.0
+collecting ... collected 32 items
+
+tests/test_cuda_kernel_v2.py::test_pack_unpack_round_trip PASSED         [  3%]
+tests/test_cuda_kernel_v2.py::test_simulated_tensor_core_fragments_compute_x_times_w[32] PASSED [  6%]
+tests/test_cuda_kernel_v2.py::test_simulated_tensor_core_fragments_compute_x_times_w[128] PASSED [  9%]
+tests/test_cuda_kernel_v2.py::test_variant_choice PASSED                 [ 12%]
+tests/test_cuda_kernel_v2.py::test_packed_weights_decode_exactly[attn_qkv] PASSED [ 15%]
+tests/test_cuda_kernel_v2.py::test_packed_weights_decode_exactly[attn_out] PASSED [ 18%]
+tests/test_cuda_kernel_v2.py::test_packed_weights_decode_exactly[mlp_up] PASSED [ 21%]
+tests/test_cuda_kernel_v2.py::test_packed_weights_decode_exactly[mlp_down] PASSED [ 25%]
+tests/test_cuda_kernel_v2.py::test_cuda_kernel_v2_passes_correctness[attn_qkv] PASSED [ 28%]
+tests/test_cuda_kernel_v2.py::test_cuda_kernel_v2_passes_correctness[attn_out] PASSED [ 31%]
+tests/test_cuda_kernel_v2.py::test_cuda_kernel_v2_passes_correctness[mlp_up] PASSED [ 34%]
+tests/test_cuda_kernel_v2.py::test_cuda_kernel_v2_passes_correctness[mlp_down] PASSED [ 37%]
+tests/test_cuda_kernel_v2.py::test_every_group_size[32] PASSED           [ 40%]
+tests/test_cuda_kernel_v2.py::test_every_group_size[64] PASSED           [ 43%]
+tests/test_cuda_kernel_v2.py::test_every_group_size[128] PASSED          [ 46%]
+tests/test_cuda_kernel_v2.py::test_batch_sizes_that_do_not_fill_a_tile PASSED [ 50%]
+tests/test_cuda_kernel_v2.py::test_asymmetric_is_refused PASSED          [ 53%]
+tests/test_cuda_kernel.py::test_pack_unpack_round_trip PASSED            [ 56%]
+tests/test_cuda_kernel.py::test_bit_layout_matches_the_kernel PASSED     [ 59%]
+tests/test_cuda_kernel.py::test_packed_weights_decode_exactly[attn_qkv] PASSED [ 62%]
+tests/test_cuda_kernel.py::test_packed_weights_decode_exactly[attn_out] PASSED [ 65%]
+tests/test_cuda_kernel.py::test_packed_weights_decode_exactly[mlp_up] PASSED [ 68%]
+tests/test_cuda_kernel.py::test_packed_weights_decode_exactly[mlp_down] PASSED [ 71%]
+tests/test_cuda_kernel.py::test_cuda_kernel_passes_correctness[attn_qkv] PASSED [ 75%]
+tests/test_cuda_kernel.py::test_cuda_kernel_passes_correctness[attn_out] PASSED [ 78%]
+tests/test_cuda_kernel.py::test_cuda_kernel_passes_correctness[mlp_up] PASSED [ 81%]
+tests/test_cuda_kernel.py::test_cuda_kernel_passes_correctness[mlp_down] PASSED [ 84%]
+tests/test_cuda_kernel.py::test_every_group_size[32] PASSED              [ 87%]
+tests/test_cuda_kernel.py::test_every_group_size[64] PASSED              [ 90%]
+tests/test_cuda_kernel.py::test_every_group_size[128] PASSED             [ 93%]
+tests/test_cuda_kernel.py::test_batch_sizes_that_do_not_fill_a_row_tile PASSED [ 96%]
+tests/test_cuda_kernel.py::test_asymmetric_is_refused PASSED             [100%]
+
+======================== 32 passed in 135.67s (0:02:15) ========================
+[v2] tests PASSED
+
+=== 2a. full sweep: baselines, Marlin, TorchAO, CUDA v1 -> results/cuda_v2_15191045_base.csv ===
+[harness] skipping impls/bitblas: excluded: requires CUDA 12
+W1201 04:34:00.257000 2664243 site-packages/torch/_opaque_base.py:6] torch._opaque_base is deprecated, use torch._custom_class_base instead
+W1201 04:34:00.258000 2664243 site-packages/torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1201 04:34:00.258000 2664243 site-packages/torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+W1201 04:36:25.708000 2664243 site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1201 04:36:26.795000 2664243 site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+[bench] GPU: NVIDIA A100 80GB PCIe
+[bench] measured peak bandwidth: 1668 GB/s (1.67 TB/s), from a 1024 MB device-to-device copy counted as 2048 MB moved (read + write)
+[bench] sweep=full scheme=symmetric impls=['cublas', 'cublas_bf16', 'cuda_kernel', 'marlin', 'torchao']
+[bench] writing results/cuda_v2_15191045_base.csv
+[bench] cublas       attn_qkv  M=1    G=32       41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=2    G=32       44.03 us   1144.0 GB/s  68.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=4    G=32       44.03 us   1144.9 GB/s  68.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=8    G=32       44.03 us   1146.8 GB/s  68.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=16   G=32       44.03 us   1150.5 GB/s  69.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=32   G=32       36.86 us   1383.1 GB/s  82.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=64   G=32       36.86 us   1400.9 GB/s  84.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=128  G=32       47.10 us   1124.2 GB/s  67.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=256  G=32       65.54 us    848.0 GB/s  50.8% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_qkv  M=1    G=32       41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=2    G=32       43.01 us   1171.2 GB/s  70.2% peak speedup fp16 1.024 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=4    G=32       44.03 us   1144.9 GB/s  68.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=8    G=32       44.03 us   1146.8 GB/s  68.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=16   G=32       44.03 us   1150.5 GB/s  69.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=32   G=32       38.91 us   1310.3 GB/s  78.5% peak speedup fp16 0.947 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=64   G=32       37.89 us   1363.0 GB/s  81.7% peak speedup fp16 0.973 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=128  G=32       47.10 us   1124.2 GB/s  67.4% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=256  G=32       60.42 us    919.9 GB/s  55.1% peak speedup fp16 1.085 bf16 1.0
+[bench] cuda_kernel  attn_qkv  M=1    G=32       25.60 us    553.8 GB/s  33.2% peak speedup fp16 1.64 bf16 1.64
+[bench] cuda_kernel  attn_qkv  M=2    G=32       38.91 us    364.8 GB/s  21.9% peak speedup fp16 1.132 bf16 1.105
+[bench] cuda_kernel  attn_qkv  M=4    G=32       61.44 us    231.7 GB/s  13.9% peak speedup fp16 0.717 bf16 0.717
+[bench] cuda_kernel  attn_qkv  M=8    G=32      113.66 us    126.0 GB/s   7.6% peak speedup fp16 0.387 bf16 0.387
+[bench] cuda_kernel  attn_qkv  M=16   G=32      202.75 us     71.4 GB/s   4.3% peak speedup fp16 0.217 bf16 0.217
+[bench] cuda_kernel  attn_qkv  M=32   G=32      385.02 us     38.5 GB/s   2.3% peak speedup fp16 0.096 bf16 0.101
+[bench] cuda_kernel  attn_qkv  M=64   G=32      752.64 us     20.5 GB/s   1.2% peak speedup fp16 0.049 bf16 0.05
+[bench] cuda_kernel  attn_qkv  M=128  G=32     1483.78 us     11.3 GB/s   0.7% peak speedup fp16 0.032 bf16 0.032
+[bench] cuda_kernel  attn_qkv  M=256  G=32     2946.05 us      6.6 GB/s   0.4% peak speedup fp16 0.022 bf16 0.021
+[bench] marlin       attn_qkv  M=1    G=32       19.46 us    728.6 GB/s  43.7% peak speedup fp16 2.158 bf16 2.158
+[bench] marlin       attn_qkv  M=2    G=32       19.46 us    729.7 GB/s  43.7% peak speedup fp16 2.263 bf16 2.211
+[bench] marlin       attn_qkv  M=4    G=32       19.46 us    731.8 GB/s  43.9% peak speedup fp16 2.263 bf16 2.263
+[bench] marlin       attn_qkv  M=8    G=32       19.46 us    736.0 GB/s  44.1% peak speedup fp16 2.263 bf16 2.263
+[bench] marlin       attn_qkv  M=16   G=32       21.50 us    673.5 GB/s  40.4% peak speedup fp16 2.048 bf16 2.048
+[bench] marlin       attn_qkv  M=32   G=32       26.62 us    556.3 GB/s  33.3% peak speedup fp16 1.385 bf16 1.462
+[bench] marlin       attn_qkv  M=64   G=32       41.98 us    368.4 GB/s  22.1% peak speedup fp16 0.878 bf16 0.902
+[bench] marlin       attn_qkv  M=128  G=32       53.25 us    315.1 GB/s  18.9% peak speedup fp16 0.885 bf16 0.885
+[bench] marlin       attn_qkv  M=256  G=32       81.92 us    236.8 GB/s  14.2% peak speedup fp16 0.8 bf16 0.738
+[bench] torchao      attn_qkv  M=1    G=32       20.48 us    692.2 GB/s  41.5% peak speedup fp16 2.05 bf16 2.05
+[bench] torchao      attn_qkv  M=2    G=32       21.50 us    660.2 GB/s  39.6% peak speedup fp16 2.048 bf16 2.0
+[bench] torchao      attn_qkv  M=4    G=32       25.60 us    556.2 GB/s  33.3% peak speedup fp16 1.72 bf16 1.72
+[bench] torchao      attn_qkv  M=8    G=32       36.86 us    388.4 GB/s  23.3% peak speedup fp16 1.194 bf16 1.194
+[bench] torchao      attn_qkv  M=16   G=32       57.34 us    252.6 GB/s  15.1% peak speedup fp16 0.768 bf16 0.768
+[bench] torchao      attn_qkv  M=32   G=32      110.59 us    133.9 GB/s   8.0% peak speedup fp16 0.333 bf16 0.352
+[bench] torchao      attn_qkv  M=64   G=32      187.39 us     82.5 GB/s   4.9% peak speedup fp16 0.197 bf16 0.202
+[bench] torchao      attn_qkv  M=128  G=32      361.47 us     46.4 GB/s   2.8% peak speedup fp16 0.13 bf16 0.13
+[bench] torchao      attn_qkv  M=256  G=32      709.63 us     27.3 GB/s   1.6% peak speedup fp16 0.092 bf16 0.085
+[bench] cublas       attn_out  M=1    G=32       26.62 us   1260.9 GB/s  75.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=2    G=32       26.62 us   1261.5 GB/s  75.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=4    G=32       26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=8    G=32       26.62 us   1265.2 GB/s  75.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=16   G=32       27.65 us   1223.1 GB/s  73.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=32   G=32       27.65 us   1232.6 GB/s  73.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=64   G=32       27.65 us   1251.6 GB/s  75.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=128  G=32       34.82 us   1024.0 GB/s  61.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=256  G=32       54.27 us    695.5 GB/s  41.7% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_out  M=1    G=32       27.65 us   1214.2 GB/s  72.8% peak speedup fp16 0.963 bf16 1.0
+[bench] cublas_bf16  attn_out  M=2    G=32       26.62 us   1261.5 GB/s  75.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=4    G=32       26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=8    G=32       26.62 us   1265.2 GB/s  75.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=16   G=32       27.65 us   1223.1 GB/s  73.3% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=32   G=32       27.14 us   1255.8 GB/s  75.3% peak speedup fp16 1.019 bf16 1.0
+[bench] cublas_bf16  attn_out  M=64   G=32       27.65 us   1251.6 GB/s  75.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=128  G=32       36.86 us    967.1 GB/s  58.0% peak speedup fp16 0.944 bf16 1.0
+[bench] cublas_bf16  attn_out  M=256  G=32       59.39 us    635.6 GB/s  38.1% peak speedup fp16 0.914 bf16 1.0
+[bench] cuda_kernel  attn_out  M=1    G=32       18.43 us    512.9 GB/s  30.7% peak speedup fp16 1.444 bf16 1.5
+[bench] cuda_kernel  attn_out  M=2    G=32       30.72 us    308.3 GB/s  18.5% peak speedup fp16 0.867 bf16 0.867
+[bench] cuda_kernel  attn_out  M=4    G=32       48.13 us    197.4 GB/s  11.8% peak speedup fp16 0.553 bf16 0.553
+[bench] cuda_kernel  attn_out  M=8    G=32       79.87 us    119.8 GB/s   7.2% peak speedup fp16 0.333 bf16 0.333
+[bench] cuda_kernel  attn_out  M=16   G=32      144.38 us     67.2 GB/s   4.0% peak speedup fp16 0.191 bf16 0.191
+[bench] cuda_kernel  attn_out  M=32   G=32      270.34 us     36.8 GB/s   2.2% peak speedup fp16 0.102 bf16 0.1
+[bench] cuda_kernel  attn_out  M=64   G=32      516.10 us     20.3 GB/s   1.2% peak speedup fp16 0.054 bf16 0.054
+[bench] cuda_kernel  attn_out  M=128  G=32     1010.69 us     11.4 GB/s   0.7% peak speedup fp16 0.034 bf16 0.036
+[bench] cuda_kernel  attn_out  M=256  G=32     1999.36 us      6.8 GB/s   0.4% peak speedup fp16 0.027 bf16 0.03
+[bench] marlin       attn_out  M=1    G=32       17.41 us    543.1 GB/s  32.6% peak speedup fp16 1.529 bf16 1.588
+[bench] marlin       attn_out  M=2    G=32       18.43 us    513.8 GB/s  30.8% peak speedup fp16 1.444 bf16 1.444
+[bench] marlin       attn_out  M=4    G=32       18.43 us    515.6 GB/s  30.9% peak speedup fp16 1.444 bf16 1.444
+[bench] marlin       attn_out  M=8    G=32       18.43 us    519.1 GB/s  31.1% peak speedup fp16 1.444 bf16 1.444
+[bench] marlin       attn_out  M=16   G=32       19.46 us    498.5 GB/s  29.9% peak speedup fp16 1.421 bf16 1.421
+[bench] marlin       attn_out  M=32   G=32       22.53 us    442.2 GB/s  26.5% peak speedup fp16 1.227 bf16 1.205
+[bench] marlin       attn_out  M=64   G=32       34.82 us    301.2 GB/s  18.1% peak speedup fp16 0.794 bf16 0.794
+[bench] marlin       attn_out  M=128  G=32       47.10 us    244.9 GB/s  14.7% peak speedup fp16 0.739 bf16 0.783
+[bench] marlin       attn_out  M=256  G=32       61.44 us    221.9 GB/s  13.3% peak speedup fp16 0.883 bf16 0.967
+[bench] torchao      attn_out  M=1    G=32       17.41 us    543.1 GB/s  32.6% peak speedup fp16 1.529 bf16 1.588
+[bench] torchao      attn_out  M=2    G=32       18.43 us    513.8 GB/s  30.8% peak speedup fp16 1.444 bf16 1.444
+[bench] torchao      attn_out  M=4    G=32       21.50 us    441.9 GB/s  26.5% peak speedup fp16 1.238 bf16 1.238
+[bench] torchao      attn_out  M=8    G=32       32.77 us    292.0 GB/s  17.5% peak speedup fp16 0.812 bf16 0.812
+[bench] torchao      attn_out  M=16   G=32       45.06 us    215.3 GB/s  12.9% peak speedup fp16 0.614 bf16 0.614
+[bench] torchao      attn_out  M=32   G=32       70.66 us    141.0 GB/s   8.5% peak speedup fp16 0.391 bf16 0.384
+[bench] torchao      attn_out  M=64   G=32      124.93 us     83.9 GB/s   5.0% peak speedup fp16 0.221 bf16 0.221
+[bench] torchao      attn_out  M=128  G=32      243.71 us     47.3 GB/s   2.8% peak speedup fp16 0.143 bf16 0.151
+[bench] torchao      attn_out  M=256  G=32      475.14 us     28.7 GB/s   1.7% peak speedup fp16 0.114 bf16 0.125
+[bench] cublas       mlp_up    M=1    G=32      157.70 us   1489.9 GB/s  89.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=2    G=32      158.72 us   1480.7 GB/s  88.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=4    G=32      158.72 us   1481.5 GB/s  88.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=8    G=32      171.01 us   1376.6 GB/s  82.5% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=16   G=32      166.91 us   1413.5 GB/s  84.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=32   G=32      171.01 us   1385.8 GB/s  83.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=64   G=32      168.96 us   1415.0 GB/s  84.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=128  G=32      188.42 us   1291.1 GB/s  77.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=256  G=32      272.38 us    923.9 GB/s  55.4% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_up    M=1    G=32      156.67 us   1499.6 GB/s  89.9% peak speedup fp16 1.007 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=2    G=32      157.70 us   1490.3 GB/s  89.3% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=4    G=32      158.72 us   1481.5 GB/s  88.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=8    G=32      172.03 us   1368.4 GB/s  82.0% peak speedup fp16 0.994 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=16   G=32      165.89 us   1422.2 GB/s  85.2% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=32   G=32      185.34 us   1278.6 GB/s  76.6% peak speedup fp16 0.923 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=64   G=32      167.42 us   1428.0 GB/s  85.6% peak speedup fp16 1.009 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=128  G=32      252.93 us    961.8 GB/s  57.6% peak speedup fp16 0.745 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=256  G=32      321.54 us    782.7 GB/s  46.9% peak speedup fp16 0.847 bf16 1.0
+[bench] cuda_kernel  mlp_up    M=1    G=32       72.70 us    909.5 GB/s  54.5% peak speedup fp16 2.169 bf16 2.155
+[bench] cuda_kernel  mlp_up    M=2    G=32      127.49 us    519.2 GB/s  31.1% peak speedup fp16 1.245 bf16 1.237
+[bench] cuda_kernel  mlp_up    M=4    G=32      232.45 us    285.3 GB/s  17.1% peak speedup fp16 0.683 bf16 0.683
+[bench] cuda_kernel  mlp_up    M=8    G=32      441.34 us    150.9 GB/s   9.0% peak speedup fp16 0.387 bf16 0.39
+[bench] cuda_kernel  mlp_up    M=16   G=32      869.38 us     77.2 GB/s   4.6% peak speedup fp16 0.192 bf16 0.191
+[bench] cuda_kernel  mlp_up    M=32   G=32     1710.08 us     39.9 GB/s   2.4% peak speedup fp16 0.1 bf16 0.108
+[bench] cuda_kernel  mlp_up    M=64   G=32     3388.42 us     20.7 GB/s   1.2% peak speedup fp16 0.05 bf16 0.049
+[bench] cuda_kernel  mlp_up    M=128  G=32     6755.33 us     11.0 GB/s   0.7% peak speedup fp16 0.028 bf16 0.037
+[bench] cuda_kernel  mlp_up    M=256  G=32    13489.15 us      6.1 GB/s   0.4% peak speedup fp16 0.02 bf16 0.024
+[bench] marlin       mlp_up    M=1    G=32       53.25 us   1241.8 GB/s  74.4% peak speedup fp16 2.962 bf16 2.942
+[bench] marlin       mlp_up    M=2    G=32       53.25 us   1243.1 GB/s  74.5% peak speedup fp16 2.981 bf16 2.962
+[bench] marlin       mlp_up    M=4    G=32       53.25 us   1245.5 GB/s  74.7% peak speedup fp16 2.981 bf16 2.981
+[bench] marlin       mlp_up    M=8    G=32       54.27 us   1226.9 GB/s  73.5% peak speedup fp16 3.151 bf16 3.17
+[bench] marlin       mlp_up    M=16   G=32       57.34 us   1170.3 GB/s  70.1% peak speedup fp16 2.911 bf16 2.893
+[bench] marlin       mlp_up    M=32   G=32       62.46 us   1091.1 GB/s  65.4% peak speedup fp16 2.738 bf16 2.967
+[bench] marlin       mlp_up    M=64   G=32       96.26 us    729.9 GB/s  43.7% peak speedup fp16 1.755 bf16 1.739
+[bench] marlin       mlp_up    M=128  G=32      168.96 us    440.6 GB/s  26.4% peak speedup fp16 1.115 bf16 1.497
+[bench] marlin       mlp_up    M=256  G=32      318.46 us    260.1 GB/s  15.6% peak speedup fp16 0.855 bf16 1.01
+[bench] torchao      mlp_up    M=1    G=32       64.51 us   1025.0 GB/s  61.4% peak speedup fp16 2.444 bf16 2.429
+[bench] torchao      mlp_up    M=2    G=32       66.56 us    994.5 GB/s  59.6% peak speedup fp16 2.385 bf16 2.369
+[bench] torchao      mlp_up    M=4    G=32       80.90 us    819.8 GB/s  49.1% peak speedup fp16 1.962 bf16 1.962
+[bench] torchao      mlp_up    M=8    G=32      129.02 us    516.1 GB/s  30.9% peak speedup fp16 1.325 bf16 1.333
+[bench] torchao      mlp_up    M=16   G=32      218.11 us    307.7 GB/s  18.4% peak speedup fp16 0.765 bf16 0.761
+[bench] torchao      mlp_up    M=32   G=32      472.06 us    144.4 GB/s   8.7% peak speedup fp16 0.362 bf16 0.393
+[bench] torchao      mlp_up    M=64   G=32      829.44 us     84.7 GB/s   5.1% peak speedup fp16 0.204 bf16 0.202
+[bench] torchao      mlp_up    M=128  G=32     1644.54 us     45.3 GB/s   2.7% peak speedup fp16 0.115 bf16 0.154
+[bench] torchao      mlp_up    M=256  G=32     3275.78 us     25.3 GB/s   1.5% peak speedup fp16 0.083 bf16 0.098
+[bench] cublas       mlp_down  M=1    G=32       83.97 us   1399.1 GB/s  83.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=2    G=32       86.02 us   1366.2 GB/s  81.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=4    G=32       86.02 us   1367.0 GB/s  81.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=8    G=32       86.02 us   1368.8 GB/s  82.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=16   G=32       86.02 us   1372.2 GB/s  82.2% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=32   G=32       83.97 us   1412.7 GB/s  84.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=64   G=32       87.04 us   1376.4 GB/s  82.5% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=128  G=32      101.89 us   1199.0 GB/s  71.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=256  G=32      139.26 us    911.1 GB/s  54.6% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_down  M=1    G=32       84.99 us   1382.2 GB/s  82.8% peak speedup fp16 0.988 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=2    G=32       86.02 us   1366.2 GB/s  81.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=4    G=32       86.02 us   1367.0 GB/s  81.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=8    G=32       86.02 us   1368.8 GB/s  82.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=16   G=32       86.02 us   1372.2 GB/s  82.2% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=32   G=32       86.02 us   1379.0 GB/s  82.7% peak speedup fp16 0.976 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=64   G=32       86.02 us   1392.8 GB/s  83.5% peak speedup fp16 1.012 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=128  G=32       90.11 us   1355.6 GB/s  81.3% peak speedup fp16 1.131 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=256  G=32      139.26 us    911.1 GB/s  54.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cuda_kernel  mlp_down  M=1    G=32       44.03 us    751.0 GB/s  45.0% peak speedup fp16 1.907 bf16 1.93
+[bench] cuda_kernel  mlp_down  M=2    G=32       89.09 us    371.6 GB/s  22.3% peak speedup fp16 0.966 bf16 0.966
+[bench] cuda_kernel  mlp_down  M=4    G=32      154.62 us    214.6 GB/s  12.9% peak speedup fp16 0.556 bf16 0.556
+[bench] cuda_kernel  mlp_down  M=8    G=32      299.01 us    111.5 GB/s   6.7% peak speedup fp16 0.288 bf16 0.288
+[bench] cuda_kernel  mlp_down  M=16   G=32      492.54 us     68.3 GB/s   4.1% peak speedup fp16 0.175 bf16 0.175
+[bench] cuda_kernel  mlp_down  M=32   G=32      962.56 us     35.5 GB/s   2.1% peak speedup fp16 0.087 bf16 0.089
+[bench] cuda_kernel  mlp_down  M=64   G=32     1821.70 us     19.4 GB/s   1.2% peak speedup fp16 0.048 bf16 0.047
+[bench] cuda_kernel  mlp_down  M=128  G=32     3620.86 us     10.4 GB/s   0.6% peak speedup fp16 0.028 bf16 0.025
+[bench] cuda_kernel  mlp_down  M=256  G=32     7214.59 us      5.9 GB/s   0.4% peak speedup fp16 0.019 bf16 0.019
+[bench] marlin       mlp_down  M=1    G=32       31.74 us   1041.7 GB/s  62.4% peak speedup fp16 2.645 bf16 2.677
+[bench] marlin       mlp_down  M=2    G=32       31.74 us   1042.8 GB/s  62.5% peak speedup fp16 2.71 bf16 2.71
+[bench] marlin       mlp_down  M=4    G=32       31.74 us   1045.2 GB/s  62.6% peak speedup fp16 2.71 bf16 2.71
+[bench] marlin       mlp_down  M=8    G=32       31.74 us   1049.8 GB/s  62.9% peak speedup fp16 2.71 bf16 2.71
+[bench] marlin       mlp_down  M=16   G=32       33.79 us    994.9 GB/s  59.6% peak speedup fp16 2.545 bf16 2.545
+[bench] marlin       mlp_down  M=32   G=32       44.03 us    776.9 GB/s  46.6% peak speedup fp16 1.907 bf16 1.953
+[bench] marlin       mlp_down  M=64   G=32       70.66 us    500.9 GB/s  30.0% peak speedup fp16 1.232 bf16 1.217
+[bench] marlin       mlp_down  M=128  G=32       98.30 us    384.0 GB/s  23.0% peak speedup fp16 1.036 bf16 0.917
+[bench] marlin       mlp_down  M=256  G=32      160.77 us    264.2 GB/s  15.8% peak speedup fp16 0.866 bf16 0.866
+[bench] torchao      mlp_down  M=1    G=32       43.01 us    768.9 GB/s  46.1% peak speedup fp16 1.952 bf16 1.976
+[bench] torchao      mlp_down  M=2    G=32       44.03 us    751.8 GB/s  45.1% peak speedup fp16 1.953 bf16 1.953
+[bench] torchao      mlp_down  M=4    G=32       53.25 us    623.1 GB/s  37.3% peak speedup fp16 1.615 bf16 1.615
+[bench] torchao      mlp_down  M=8    G=32       82.94 us    401.8 GB/s  24.1% peak speedup fp16 1.037 bf16 1.037
+[bench] torchao      mlp_down  M=16   G=32      133.12 us    252.6 GB/s  15.1% peak speedup fp16 0.646 bf16 0.646
+[bench] torchao      mlp_down  M=32   G=32      242.69 us    141.0 GB/s   8.4% peak speedup fp16 0.346 bf16 0.354
+[bench] torchao      mlp_down  M=64   G=32      450.56 us     78.5 GB/s   4.7% peak speedup fp16 0.193 bf16 0.191
+[bench] torchao      mlp_down  M=128  G=32      864.77 us     43.7 GB/s   2.6% peak speedup fp16 0.118 bf16 0.104
+[bench] torchao      mlp_down  M=256  G=32     1694.72 us     25.1 GB/s   1.5% peak speedup fp16 0.082 bf16 0.082
+[bench] cublas       attn_qkv  M=1    G=64       41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=2    G=64       43.01 us   1171.2 GB/s  70.2% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=4    G=64       43.01 us   1172.2 GB/s  70.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=8    G=64       43.01 us   1174.1 GB/s  70.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=16   G=64       44.03 us   1150.5 GB/s  69.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=32   G=64       36.86 us   1383.1 GB/s  82.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=64   G=64       37.89 us   1363.0 GB/s  81.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=128  G=64       46.08 us   1149.2 GB/s  68.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=256  G=64       65.54 us    848.0 GB/s  50.8% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_qkv  M=1    G=64       41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=2    G=64       43.01 us   1171.2 GB/s  70.2% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=4    G=64       44.03 us   1144.9 GB/s  68.6% peak speedup fp16 0.977 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=8    G=64       44.03 us   1146.8 GB/s  68.7% peak speedup fp16 0.977 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=16   G=64       44.03 us   1150.5 GB/s  69.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=32   G=64       38.91 us   1310.3 GB/s  78.5% peak speedup fp16 0.947 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=64   G=64       37.89 us   1363.0 GB/s  81.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=128  G=64       47.10 us   1124.2 GB/s  67.4% peak speedup fp16 0.978 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=256  G=64       60.42 us    919.9 GB/s  55.1% peak speedup fp16 1.085 bf16 1.0
+[bench] cuda_kernel  attn_qkv  M=1    G=64       25.60 us    523.0 GB/s  31.4% peak speedup fp16 1.64 bf16 1.64
+[bench] cuda_kernel  attn_qkv  M=2    G=64       38.91 us    344.6 GB/s  20.7% peak speedup fp16 1.105 bf16 1.105
+[bench] cuda_kernel  attn_qkv  M=4    G=64       61.44 us    218.9 GB/s  13.1% peak speedup fp16 0.7 bf16 0.717
+[bench] cuda_kernel  attn_qkv  M=8    G=64      113.66 us    119.1 GB/s   7.1% peak speedup fp16 0.378 bf16 0.387
+[bench] cuda_kernel  attn_qkv  M=16   G=64      202.75 us     67.6 GB/s   4.0% peak speedup fp16 0.217 bf16 0.217
+[bench] cuda_kernel  attn_qkv  M=32   G=64      382.98 us     36.6 GB/s   2.2% peak speedup fp16 0.096 bf16 0.102
+[bench] cuda_kernel  attn_qkv  M=64   G=64      752.64 us     19.5 GB/s   1.2% peak speedup fp16 0.05 bf16 0.05
+[bench] cuda_kernel  attn_qkv  M=128  G=64     1483.78 us     10.8 GB/s   0.6% peak speedup fp16 0.031 bf16 0.032
+[bench] cuda_kernel  attn_qkv  M=256  G=64     2946.05 us      6.3 GB/s   0.4% peak speedup fp16 0.022 bf16 0.021
+[bench] marlin       attn_qkv  M=1    G=64       19.46 us    688.2 GB/s  41.3% peak speedup fp16 2.158 bf16 2.158
+[bench] marlin       attn_qkv  M=2    G=64       19.46 us    689.3 GB/s  41.3% peak speedup fp16 2.211 bf16 2.211
+[bench] marlin       attn_qkv  M=4    G=64       19.46 us    691.4 GB/s  41.4% peak speedup fp16 2.211 bf16 2.263
+[bench] marlin       attn_qkv  M=8    G=64       19.46 us    695.6 GB/s  41.7% peak speedup fp16 2.211 bf16 2.263
+[bench] marlin       attn_qkv  M=16   G=64       20.48 us    668.8 GB/s  40.1% peak speedup fp16 2.15 bf16 2.15
+[bench] marlin       attn_qkv  M=32   G=64       26.62 us    526.8 GB/s  31.6% peak speedup fp16 1.385 bf16 1.462
+[bench] marlin       attn_qkv  M=64   G=64       41.98 us    349.7 GB/s  21.0% peak speedup fp16 0.902 bf16 0.902
+[bench] marlin       attn_qkv  M=128  G=64       53.25 us    300.3 GB/s  18.0% peak speedup fp16 0.865 bf16 0.885
+[bench] marlin       attn_qkv  M=256  G=64       81.92 us    227.2 GB/s  13.6% peak speedup fp16 0.8 bf16 0.738
+[bench] torchao      attn_qkv  M=1    G=64       19.46 us    688.2 GB/s  41.3% peak speedup fp16 2.158 bf16 2.158
+[bench] torchao      attn_qkv  M=2    G=64       20.48 us    654.8 GB/s  39.2% peak speedup fp16 2.1 bf16 2.1
+[bench] torchao      attn_qkv  M=4    G=64       24.58 us    547.3 GB/s  32.8% peak speedup fp16 1.75 bf16 1.792
+[bench] torchao      attn_qkv  M=8    G=64       35.84 us    377.6 GB/s  22.6% peak speedup fp16 1.2 bf16 1.229
+[bench] torchao      attn_qkv  M=16   G=64       56.32 us    243.2 GB/s  14.6% peak speedup fp16 0.782 bf16 0.782
+[bench] torchao      attn_qkv  M=32   G=64      104.45 us    134.3 GB/s   8.0% peak speedup fp16 0.353 bf16 0.373
+[bench] torchao      attn_qkv  M=64   G=64      185.34 us     79.2 GB/s   4.7% peak speedup fp16 0.204 bf16 0.204
+[bench] torchao      attn_qkv  M=128  G=64      355.33 us     45.0 GB/s   2.7% peak speedup fp16 0.13 bf16 0.133
+[bench] torchao      attn_qkv  M=256  G=64      702.46 us     26.5 GB/s   1.6% peak speedup fp16 0.093 bf16 0.086
+[bench] cublas       attn_out  M=1    G=64       26.62 us   1260.9 GB/s  75.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=2    G=64       26.62 us   1261.5 GB/s  75.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=4    G=64       26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=8    G=64       27.65 us   1218.4 GB/s  73.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=16   G=64       27.65 us   1223.1 GB/s  73.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=32   G=64       27.65 us   1232.6 GB/s  73.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=64   G=64       27.65 us   1251.6 GB/s  75.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=128  G=64       34.82 us   1024.0 GB/s  61.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=256  G=64       54.27 us    695.5 GB/s  41.7% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_out  M=1    G=64       27.65 us   1214.2 GB/s  72.8% peak speedup fp16 0.963 bf16 1.0
+[bench] cublas_bf16  attn_out  M=2    G=64       26.62 us   1261.5 GB/s  75.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=4    G=64       26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=8    G=64       26.62 us   1265.2 GB/s  75.8% peak speedup fp16 1.038 bf16 1.0
+[bench] cublas_bf16  attn_out  M=16   G=64       26.62 us   1270.2 GB/s  76.1% peak speedup fp16 1.038 bf16 1.0
+[bench] cublas_bf16  attn_out  M=32   G=64       27.14 us   1255.8 GB/s  75.3% peak speedup fp16 1.019 bf16 1.0
+[bench] cublas_bf16  attn_out  M=64   G=64       27.65 us   1251.6 GB/s  75.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=128  G=64       36.86 us    967.1 GB/s  58.0% peak speedup fp16 0.944 bf16 1.0
+[bench] cublas_bf16  attn_out  M=256  G=64       59.39 us    635.6 GB/s  38.1% peak speedup fp16 0.914 bf16 1.0
+[bench] cuda_kernel  attn_out  M=1    G=64       18.43 us    484.4 GB/s  29.0% peak speedup fp16 1.444 bf16 1.5
+[bench] cuda_kernel  attn_out  M=2    G=64       30.72 us    291.2 GB/s  17.5% peak speedup fp16 0.867 bf16 0.867
+[bench] cuda_kernel  attn_out  M=4    G=64       48.13 us    186.6 GB/s  11.2% peak speedup fp16 0.553 bf16 0.553
+[bench] cuda_kernel  attn_out  M=8    G=64       86.02 us    105.1 GB/s   6.3% peak speedup fp16 0.321 bf16 0.31
+[bench] cuda_kernel  attn_out  M=16   G=64      143.36 us     64.0 GB/s   3.8% peak speedup fp16 0.193 bf16 0.186
+[bench] cuda_kernel  attn_out  M=32   G=64      269.31 us     35.0 GB/s   2.1% peak speedup fp16 0.103 bf16 0.101
+[bench] cuda_kernel  attn_out  M=64   G=64      515.07 us     19.3 GB/s   1.2% peak speedup fp16 0.054 bf16 0.054
+[bench] cuda_kernel  attn_out  M=128  G=64     1011.20 us     10.9 GB/s   0.7% peak speedup fp16 0.034 bf16 0.036
+[bench] cuda_kernel  attn_out  M=256  G=64     1998.85 us      6.6 GB/s   0.4% peak speedup fp16 0.027 bf16 0.03
+[bench] marlin       attn_out  M=1    G=64       18.43 us    484.4 GB/s  29.0% peak speedup fp16 1.444 bf16 1.5
+[bench] marlin       attn_out  M=2    G=64       18.43 us    485.3 GB/s  29.1% peak speedup fp16 1.444 bf16 1.444
+[bench] marlin       attn_out  M=4    G=64       18.43 us    487.1 GB/s  29.2% peak speedup fp16 1.444 bf16 1.444
+[bench] marlin       attn_out  M=8    G=64       18.43 us    490.7 GB/s  29.4% peak speedup fp16 1.5 bf16 1.444
+[bench] marlin       attn_out  M=16   G=64       19.46 us    471.6 GB/s  28.3% peak speedup fp16 1.421 bf16 1.368
+[bench] marlin       attn_out  M=32   G=64       22.53 us    418.9 GB/s  25.1% peak speedup fp16 1.227 bf16 1.205
+[bench] marlin       attn_out  M=64   G=64       34.82 us    286.1 GB/s  17.1% peak speedup fp16 0.794 bf16 0.794
+[bench] marlin       attn_out  M=128  G=64       47.10 us    233.7 GB/s  14.0% peak speedup fp16 0.739 bf16 0.783
+[bench] marlin       attn_out  M=256  G=64       61.44 us    213.3 GB/s  12.8% peak speedup fp16 0.883 bf16 0.967
+[bench] torchao      attn_out  M=1    G=64       17.41 us    512.9 GB/s  30.7% peak speedup fp16 1.529 bf16 1.588
+[bench] torchao      attn_out  M=2    G=64       17.41 us    513.9 GB/s  30.8% peak speedup fp16 1.529 bf16 1.529
+[bench] torchao      attn_out  M=4    G=64       21.50 us    417.5 GB/s  25.0% peak speedup fp16 1.238 bf16 1.238
+[bench] torchao      attn_out  M=8    G=64       31.74 us    284.9 GB/s  17.1% peak speedup fp16 0.871 bf16 0.839
+[bench] torchao      attn_out  M=16   G=64       45.06 us    203.6 GB/s  12.2% peak speedup fp16 0.614 bf16 0.591
+[bench] torchao      attn_out  M=32   G=64       68.61 us    137.6 GB/s   8.2% peak speedup fp16 0.403 bf16 0.396
+[bench] torchao      attn_out  M=64   G=64      123.90 us     80.4 GB/s   4.8% peak speedup fp16 0.223 bf16 0.223
+[bench] torchao      attn_out  M=128  G=64      239.62 us     45.9 GB/s   2.8% peak speedup fp16 0.145 bf16 0.154
+[bench] torchao      attn_out  M=256  G=64      471.04 us     27.8 GB/s   1.7% peak speedup fp16 0.115 bf16 0.126
+[bench] cublas       mlp_up    M=1    G=64      158.21 us   1485.0 GB/s  89.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=2    G=64      159.74 us   1471.2 GB/s  88.2% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=4    G=64      158.72 us   1481.5 GB/s  88.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=8    G=64      171.01 us   1376.6 GB/s  82.5% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=16   G=64      168.96 us   1396.4 GB/s  83.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=32   G=64      169.98 us   1394.1 GB/s  83.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=64   G=64      168.96 us   1415.0 GB/s  84.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=128  G=64      188.42 us   1291.1 GB/s  77.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=256  G=64      270.34 us    930.9 GB/s  55.8% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_up    M=1    G=64      156.67 us   1499.6 GB/s  89.9% peak speedup fp16 1.01 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=2    G=64      158.72 us   1480.7 GB/s  88.7% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=4    G=64      158.72 us   1481.5 GB/s  88.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=8    G=64      171.52 us   1372.5 GB/s  82.3% peak speedup fp16 0.997 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=16   G=64      166.91 us   1413.5 GB/s  84.7% peak speedup fp16 1.012 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=32   G=64      185.34 us   1278.6 GB/s  76.6% peak speedup fp16 0.917 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=64   G=64      167.94 us   1423.6 GB/s  85.3% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=128  G=64      253.95 us    957.9 GB/s  57.4% peak speedup fp16 0.742 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=256  G=64      321.54 us    782.7 GB/s  46.9% peak speedup fp16 0.841 bf16 1.0
+[bench] cuda_kernel  mlp_up    M=1    G=64       72.70 us    859.0 GB/s  51.5% peak speedup fp16 2.176 bf16 2.155
+[bench] cuda_kernel  mlp_up    M=2    G=64      126.98 us    492.4 GB/s  29.5% peak speedup fp16 1.258 bf16 1.25
+[bench] cuda_kernel  mlp_up    M=4    G=64      232.45 us    269.5 GB/s  16.2% peak speedup fp16 0.683 bf16 0.683
+[bench] cuda_kernel  mlp_up    M=8    G=64      440.32 us    142.9 GB/s   8.6% peak speedup fp16 0.388 bf16 0.39
+[bench] cuda_kernel  mlp_up    M=16   G=64      868.35 us     73.1 GB/s   4.4% peak speedup fp16 0.195 bf16 0.192
+[bench] cuda_kernel  mlp_up    M=32   G=64     1707.01 us     37.8 GB/s   2.3% peak speedup fp16 0.1 bf16 0.109
+[bench] cuda_kernel  mlp_up    M=64   G=64     3390.46 us     19.6 GB/s   1.2% peak speedup fp16 0.05 bf16 0.05
+[bench] cuda_kernel  mlp_up    M=128  G=64     6752.26 us     10.5 GB/s   0.6% peak speedup fp16 0.028 bf16 0.038
+[bench] cuda_kernel  mlp_up    M=256  G=64    13477.89 us      5.9 GB/s   0.4% peak speedup fp16 0.02 bf16 0.024
+[bench] marlin       mlp_up    M=1    G=64       51.20 us   1219.8 GB/s  73.1% peak speedup fp16 3.09 bf16 3.06
+[bench] marlin       mlp_up    M=2    G=64       51.20 us   1221.1 GB/s  73.2% peak speedup fp16 3.12 bf16 3.1
+[bench] marlin       mlp_up    M=4    G=64       51.20 us   1223.7 GB/s  73.3% peak speedup fp16 3.1 bf16 3.1
+[bench] marlin       mlp_up    M=8    G=64       51.20 us   1228.8 GB/s  73.7% peak speedup fp16 3.34 bf16 3.35
+[bench] marlin       mlp_up    M=16   G=64       55.30 us   1147.3 GB/s  68.8% peak speedup fp16 3.056 bf16 3.019
+[bench] marlin       mlp_up    M=32   G=64       62.46 us   1032.4 GB/s  61.9% peak speedup fp16 2.721 bf16 2.967
+[bench] marlin       mlp_up    M=64   G=64       97.28 us    684.5 GB/s  41.0% peak speedup fp16 1.737 bf16 1.726
+[bench] marlin       mlp_up    M=128  G=64      169.98 us    416.4 GB/s  25.0% peak speedup fp16 1.108 bf16 1.494
+[bench] marlin       mlp_up    M=256  G=64      320.51 us    247.0 GB/s  14.8% peak speedup fp16 0.843 bf16 1.003
+[bench] torchao      mlp_up    M=1    G=64       60.42 us   1033.8 GB/s  62.0% peak speedup fp16 2.619 bf16 2.593
+[bench] torchao      mlp_up    M=2    G=64       62.46 us   1000.9 GB/s  60.0% peak speedup fp16 2.557 bf16 2.541
+[bench] torchao      mlp_up    M=4    G=64       78.85 us    794.6 GB/s  47.6% peak speedup fp16 2.013 bf16 2.013
+[bench] torchao      mlp_up    M=8    G=64      128.00 us    491.5 GB/s  29.5% peak speedup fp16 1.336 bf16 1.34
+[bench] torchao      mlp_up    M=16   G=64      216.06 us    293.6 GB/s  17.6% peak speedup fp16 0.782 bf16 0.773
+[bench] torchao      mlp_up    M=32   G=64      427.01 us    151.0 GB/s   9.1% peak speedup fp16 0.398 bf16 0.434
+[bench] torchao      mlp_up    M=64   G=64      820.22 us     81.2 GB/s   4.9% peak speedup fp16 0.206 bf16 0.205
+[bench] torchao      mlp_up    M=128  G=64     1628.16 us     43.5 GB/s   2.6% peak speedup fp16 0.116 bf16 0.156
+[bench] torchao      mlp_up    M=256  G=64     3245.06 us     24.4 GB/s   1.5% peak speedup fp16 0.083 bf16 0.099
+[bench] cublas       mlp_down  M=1    G=64       84.99 us   1382.2 GB/s  82.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=2    G=64       86.02 us   1366.2 GB/s  81.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=4    G=64       86.02 us   1367.0 GB/s  81.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=8    G=64       86.02 us   1368.8 GB/s  82.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=16   G=64       86.02 us   1372.2 GB/s  82.2% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=32   G=64       83.97 us   1412.7 GB/s  84.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=64   G=64       87.04 us   1376.4 GB/s  82.5% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=128  G=64      103.42 us   1181.1 GB/s  70.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=256  G=64      141.31 us    897.9 GB/s  53.8% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_down  M=1    G=64       83.97 us   1399.1 GB/s  83.9% peak speedup fp16 1.012 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=2    G=64       86.02 us   1366.2 GB/s  81.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=4    G=64       86.02 us   1367.0 GB/s  81.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=8    G=64       86.02 us   1368.8 GB/s  82.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=16   G=64       86.02 us   1372.2 GB/s  82.2% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=32   G=64       86.02 us   1379.0 GB/s  82.7% peak speedup fp16 0.976 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=64   G=64       86.53 us   1384.5 GB/s  83.0% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=128  G=64       90.11 us   1355.6 GB/s  81.3% peak speedup fp16 1.148 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=256  G=64      140.29 us    904.4 GB/s  54.2% peak speedup fp16 1.007 bf16 1.0
+[bench] cuda_kernel  mlp_down  M=1    G=64       44.03 us    709.3 GB/s  42.5% peak speedup fp16 1.93 bf16 1.907
+[bench] cuda_kernel  mlp_down  M=2    G=64       88.06 us    355.1 GB/s  21.3% peak speedup fp16 0.977 bf16 0.977
+[bench] cuda_kernel  mlp_down  M=4    G=64      154.62 us    202.7 GB/s  12.1% peak speedup fp16 0.556 bf16 0.556
+[bench] cuda_kernel  mlp_down  M=8    G=64      296.96 us    106.0 GB/s   6.4% peak speedup fp16 0.29 bf16 0.29
+[bench] cuda_kernel  mlp_down  M=16   G=64      490.50 us     64.8 GB/s   3.9% peak speedup fp16 0.175 bf16 0.175
+[bench] cuda_kernel  mlp_down  M=32   G=64      958.46 us     33.8 GB/s   2.0% peak speedup fp16 0.088 bf16 0.09
+[bench] cuda_kernel  mlp_down  M=64   G=64     1812.48 us     18.5 GB/s   1.1% peak speedup fp16 0.048 bf16 0.048
+[bench] cuda_kernel  mlp_down  M=128  G=64     3600.38 us     10.0 GB/s   0.6% peak speedup fp16 0.029 bf16 0.025
+[bench] cuda_kernel  mlp_down  M=256  G=64     7170.05 us      5.7 GB/s   0.3% peak speedup fp16 0.02 bf16 0.02
+[bench] marlin       mlp_down  M=1    G=64       30.72 us   1016.7 GB/s  60.9% peak speedup fp16 2.767 bf16 2.733
+[bench] marlin       mlp_down  M=2    G=64       30.72 us   1017.9 GB/s  61.0% peak speedup fp16 2.8 bf16 2.8
+[bench] marlin       mlp_down  M=4    G=64       30.72 us   1020.3 GB/s  61.2% peak speedup fp16 2.8 bf16 2.8
+[bench] marlin       mlp_down  M=8    G=64       30.72 us   1025.1 GB/s  61.4% peak speedup fp16 2.8 bf16 2.8
+[bench] marlin       mlp_down  M=16   G=64       32.77 us    970.0 GB/s  58.1% peak speedup fp16 2.625 bf16 2.625
+[bench] marlin       mlp_down  M=32   G=64       45.06 us    718.5 GB/s  43.1% peak speedup fp16 1.864 bf16 1.909
+[bench] marlin       mlp_down  M=64   G=64       71.68 us    468.1 GB/s  28.1% peak speedup fp16 1.214 bf16 1.207
+[bench] marlin       mlp_down  M=128  G=64       99.33 us    361.6 GB/s  21.7% peak speedup fp16 1.041 bf16 0.907
+[bench] marlin       mlp_down  M=256  G=64      163.33 us    248.8 GB/s  14.9% peak speedup fp16 0.865 bf16 0.859
+[bench] torchao      mlp_down  M=1    G=64       40.96 us    762.5 GB/s  45.7% peak speedup fp16 2.075 bf16 2.05
+[bench] torchao      mlp_down  M=2    G=64       41.98 us    744.8 GB/s  44.6% peak speedup fp16 2.049 bf16 2.049
+[bench] torchao      mlp_down  M=4    G=64       52.22 us    600.2 GB/s  36.0% peak speedup fp16 1.647 bf16 1.647
+[bench] torchao      mlp_down  M=8    G=64       94.21 us    334.3 GB/s  20.0% peak speedup fp16 0.913 bf16 0.913
+[bench] torchao      mlp_down  M=16   G=64      129.02 us    246.3 GB/s  14.8% peak speedup fp16 0.667 bf16 0.667
+[bench] torchao      mlp_down  M=32   G=64      231.42 us    139.9 GB/s   8.4% peak speedup fp16 0.363 bf16 0.372
+[bench] torchao      mlp_down  M=64   G=64      442.37 us     75.9 GB/s   4.5% peak speedup fp16 0.197 bf16 0.196
+[bench] torchao      mlp_down  M=128  G=64      851.97 us     42.2 GB/s   2.5% peak speedup fp16 0.121 bf16 0.106
+[bench] torchao      mlp_down  M=256  G=64     1681.41 us     24.2 GB/s   1.4% peak speedup fp16 0.084 bf16 0.083
+[bench] cublas       attn_qkv  M=1    G=128      41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=2    G=128      44.03 us   1144.0 GB/s  68.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=4    G=128      44.03 us   1144.9 GB/s  68.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=8    G=128      44.03 us   1146.8 GB/s  68.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=16   G=128      44.03 us   1150.5 GB/s  69.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=32   G=128      36.86 us   1383.1 GB/s  82.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=64   G=128      37.89 us   1363.0 GB/s  81.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=128  G=128      46.08 us   1149.2 GB/s  68.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=256  G=128      65.54 us    848.0 GB/s  50.8% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_qkv  M=1    G=128      41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=2    G=128      43.01 us   1171.2 GB/s  70.2% peak speedup fp16 1.024 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=4    G=128      44.03 us   1144.9 GB/s  68.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=8    G=128      43.01 us   1174.1 GB/s  70.4% peak speedup fp16 1.024 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=16   G=128      44.03 us   1150.5 GB/s  69.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=32   G=128      38.91 us   1310.3 GB/s  78.5% peak speedup fp16 0.947 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=64   G=128      37.89 us   1363.0 GB/s  81.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=128  G=128      47.10 us   1124.2 GB/s  67.4% peak speedup fp16 0.978 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=256  G=128      60.42 us    919.9 GB/s  55.1% peak speedup fp16 1.085 bf16 1.0
+[bench] cuda_kernel  attn_qkv  M=1    G=128      24.58 us    528.8 GB/s  31.7% peak speedup fp16 1.708 bf16 1.708
+[bench] cuda_kernel  attn_qkv  M=2    G=128      38.91 us    334.5 GB/s  20.1% peak speedup fp16 1.132 bf16 1.105
+[bench] cuda_kernel  attn_qkv  M=4    G=128      61.44 us    212.5 GB/s  12.7% peak speedup fp16 0.717 bf16 0.717
+[bench] cuda_kernel  attn_qkv  M=8    G=128     113.66 us    115.6 GB/s   6.9% peak speedup fp16 0.387 bf16 0.378
+[bench] cuda_kernel  attn_qkv  M=16   G=128     202.75 us     65.6 GB/s   3.9% peak speedup fp16 0.217 bf16 0.217
+[bench] cuda_kernel  attn_qkv  M=32   G=128     384.00 us     35.5 GB/s   2.1% peak speedup fp16 0.096 bf16 0.101
+[bench] cuda_kernel  attn_qkv  M=64   G=128     752.64 us     19.0 GB/s   1.1% peak speedup fp16 0.05 bf16 0.05
+[bench] cuda_kernel  attn_qkv  M=128  G=128    1484.80 us     10.5 GB/s   0.6% peak speedup fp16 0.031 bf16 0.032
+[bench] cuda_kernel  attn_qkv  M=256  G=128    2946.05 us      6.2 GB/s   0.4% peak speedup fp16 0.022 bf16 0.021
+[bench] marlin       attn_qkv  M=1    G=128      19.46 us    668.0 GB/s  40.0% peak speedup fp16 2.158 bf16 2.158
+[bench] marlin       attn_qkv  M=2    G=128      19.46 us    669.1 GB/s  40.1% peak speedup fp16 2.263 bf16 2.211
+[bench] marlin       attn_qkv  M=4    G=128      19.46 us    671.2 GB/s  40.2% peak speedup fp16 2.263 bf16 2.263
+[bench] marlin       attn_qkv  M=8    G=128      19.46 us    675.4 GB/s  40.5% peak speedup fp16 2.263 bf16 2.211
+[bench] marlin       attn_qkv  M=16   G=128      20.48 us    649.6 GB/s  38.9% peak speedup fp16 2.15 bf16 2.15
+[bench] marlin       attn_qkv  M=32   G=128      26.62 us    512.0 GB/s  30.7% peak speedup fp16 1.385 bf16 1.462
+[bench] marlin       attn_qkv  M=64   G=128      41.98 us    340.3 GB/s  20.4% peak speedup fp16 0.902 bf16 0.902
+[bench] marlin       attn_qkv  M=128  G=128      53.25 us    292.9 GB/s  17.6% peak speedup fp16 0.865 bf16 0.885
+[bench] marlin       attn_qkv  M=256  G=128      79.87 us    228.1 GB/s  13.7% peak speedup fp16 0.821 bf16 0.756
+[bench] torchao      attn_qkv  M=1    G=128      19.46 us    668.0 GB/s  40.0% peak speedup fp16 2.158 bf16 2.158
+[bench] torchao      attn_qkv  M=2    G=128      20.48 us    635.6 GB/s  38.1% peak speedup fp16 2.15 bf16 2.1
+[bench] torchao      attn_qkv  M=4    G=128      24.58 us    531.3 GB/s  31.8% peak speedup fp16 1.792 bf16 1.792
+[bench] torchao      attn_qkv  M=8    G=128      34.82 us    377.4 GB/s  22.6% peak speedup fp16 1.265 bf16 1.235
+[bench] torchao      attn_qkv  M=16   G=128      56.32 us    236.2 GB/s  14.2% peak speedup fp16 0.782 bf16 0.782
+[bench] torchao      attn_qkv  M=32   G=128      99.33 us    137.2 GB/s   8.2% peak speedup fp16 0.371 bf16 0.392
+[bench] torchao      attn_qkv  M=64   G=128     188.42 us     75.8 GB/s   4.5% peak speedup fp16 0.201 bf16 0.201
+[bench] torchao      attn_qkv  M=128  G=128     354.30 us     44.0 GB/s   2.6% peak speedup fp16 0.13 bf16 0.133
+[bench] torchao      attn_qkv  M=256  G=128     699.39 us     26.0 GB/s   1.6% peak speedup fp16 0.094 bf16 0.086
+[bench] cublas       attn_out  M=1    G=128      27.65 us   1214.2 GB/s  72.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=2    G=128      26.62 us   1261.5 GB/s  75.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=4    G=128      26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=8    G=128      26.62 us   1265.2 GB/s  75.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=16   G=128      27.65 us   1223.1 GB/s  73.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=32   G=128      27.65 us   1232.6 GB/s  73.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=64   G=128      27.65 us   1251.6 GB/s  75.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=128  G=128      34.82 us   1024.0 GB/s  61.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=256  G=128      54.27 us    695.5 GB/s  41.7% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_out  M=1    G=128      27.65 us   1214.2 GB/s  72.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=2    G=128      26.62 us   1261.5 GB/s  75.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=4    G=128      26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=8    G=128      26.62 us   1265.2 GB/s  75.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=16   G=128      27.65 us   1223.1 GB/s  73.3% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=32   G=128      26.62 us   1280.0 GB/s  76.7% peak speedup fp16 1.038 bf16 1.0
+[bench] cublas_bf16  attn_out  M=64   G=128      28.67 us   1206.9 GB/s  72.3% peak speedup fp16 0.964 bf16 1.0
+[bench] cublas_bf16  attn_out  M=128  G=128      36.86 us    967.1 GB/s  58.0% peak speedup fp16 0.944 bf16 1.0
+[bench] cublas_bf16  attn_out  M=256  G=128      59.39 us    635.6 GB/s  38.1% peak speedup fp16 0.914 bf16 1.0
+[bench] cuda_kernel  attn_out  M=1    G=128      18.43 us    470.2 GB/s  28.2% peak speedup fp16 1.5 bf16 1.5
+[bench] cuda_kernel  attn_out  M=2    G=128      30.72 us    282.7 GB/s  16.9% peak speedup fp16 0.867 bf16 0.867
+[bench] cuda_kernel  attn_out  M=4    G=128      48.13 us    181.1 GB/s  10.9% peak speedup fp16 0.553 bf16 0.553
+[bench] cuda_kernel  attn_out  M=8    G=128      88.06 us     99.7 GB/s   6.0% peak speedup fp16 0.302 bf16 0.302
+[bench] cuda_kernel  attn_out  M=16   G=128     143.36 us     62.2 GB/s   3.7% peak speedup fp16 0.193 bf16 0.193
+[bench] cuda_kernel  attn_out  M=32   G=128     268.29 us     34.2 GB/s   2.0% peak speedup fp16 0.103 bf16 0.099
+[bench] cuda_kernel  attn_out  M=64   G=128     515.07 us     18.8 GB/s   1.1% peak speedup fp16 0.054 bf16 0.056
+[bench] cuda_kernel  attn_out  M=128  G=128    1010.69 us     10.6 GB/s   0.6% peak speedup fp16 0.034 bf16 0.036
+[bench] cuda_kernel  attn_out  M=256  G=128    1998.85 us      6.4 GB/s   0.4% peak speedup fp16 0.027 bf16 0.03
+[bench] marlin       attn_out  M=1    G=128      17.41 us    497.9 GB/s  29.8% peak speedup fp16 1.588 bf16 1.588
+[bench] marlin       attn_out  M=2    G=128      18.43 us    471.1 GB/s  28.2% peak speedup fp16 1.444 bf16 1.444
+[bench] marlin       attn_out  M=4    G=128      18.43 us    472.9 GB/s  28.3% peak speedup fp16 1.444 bf16 1.444
+[bench] marlin       attn_out  M=8    G=128      18.43 us    476.4 GB/s  28.6% peak speedup fp16 1.444 bf16 1.444
+[bench] marlin       attn_out  M=16   G=128      19.46 us    458.1 GB/s  27.5% peak speedup fp16 1.421 bf16 1.421
+[bench] marlin       attn_out  M=32   G=128      21.50 us    426.7 GB/s  25.6% peak speedup fp16 1.286 bf16 1.238
+[bench] marlin       attn_out  M=64   G=128      34.82 us    278.6 GB/s  16.7% peak speedup fp16 0.794 bf16 0.824
+[bench] marlin       attn_out  M=128  G=128      45.06 us    238.5 GB/s  14.3% peak speedup fp16 0.773 bf16 0.818
+[bench] marlin       attn_out  M=256  G=128      59.39 us    216.3 GB/s  13.0% peak speedup fp16 0.914 bf16 1.0
+[bench] torchao      attn_out  M=1    G=128      16.38 us    529.0 GB/s  31.7% peak speedup fp16 1.688 bf16 1.688
+[bench] torchao      attn_out  M=2    G=128      17.41 us    498.8 GB/s  29.9% peak speedup fp16 1.529 bf16 1.529
+[bench] torchao      attn_out  M=4    G=128      21.50 us    405.3 GB/s  24.3% peak speedup fp16 1.238 bf16 1.238
+[bench] torchao      attn_out  M=8    G=128      31.74 us    276.6 GB/s  16.6% peak speedup fp16 0.839 bf16 0.839
+[bench] torchao      attn_out  M=16   G=128      44.03 us    202.4 GB/s  12.1% peak speedup fp16 0.628 bf16 0.628
+[bench] torchao      attn_out  M=32   G=128      68.61 us    133.7 GB/s   8.0% peak speedup fp16 0.403 bf16 0.388
+[bench] torchao      attn_out  M=64   G=128     129.02 us     75.2 GB/s   4.5% peak speedup fp16 0.214 bf16 0.222
+[bench] torchao      attn_out  M=128  G=128     243.71 us     44.1 GB/s   2.6% peak speedup fp16 0.143 bf16 0.151
+[bench] torchao      attn_out  M=256  G=128     468.99 us     27.4 GB/s   1.6% peak speedup fp16 0.116 bf16 0.127
+[bench] cublas       mlp_up    M=1    G=128     156.67 us   1499.6 GB/s  89.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=2    G=128     158.72 us   1480.7 GB/s  88.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=4    G=128     158.72 us   1481.5 GB/s  88.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=8    G=128     171.01 us   1376.6 GB/s  82.5% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=16   G=128     166.91 us   1413.5 GB/s  84.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=32   G=128     171.01 us   1385.8 GB/s  83.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=64   G=128     168.96 us   1415.0 GB/s  84.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=128  G=128     188.42 us   1291.1 GB/s  77.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=256  G=128     271.36 us    927.4 GB/s  55.6% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_up    M=1    G=128     158.72 us   1480.3 GB/s  88.7% peak speedup fp16 0.987 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=2    G=128     158.72 us   1480.7 GB/s  88.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=4    G=128     159.74 us   1472.0 GB/s  88.2% peak speedup fp16 0.994 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=8    G=128     172.03 us   1368.4 GB/s  82.0% peak speedup fp16 0.994 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=16   G=128     166.91 us   1413.5 GB/s  84.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=32   G=128     185.34 us   1278.6 GB/s  76.6% peak speedup fp16 0.923 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=64   G=128     167.94 us   1423.6 GB/s  85.3% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=128  G=128     253.44 us    959.9 GB/s  57.5% peak speedup fp16 0.743 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=256  G=128     321.54 us    782.7 GB/s  46.9% peak speedup fp16 0.844 bf16 1.0
+[bench] cuda_kernel  mlp_up    M=1    G=128      71.68 us    845.7 GB/s  50.7% peak speedup fp16 2.186 bf16 2.214
+[bench] cuda_kernel  mlp_up    M=2    G=128     126.98 us    477.9 GB/s  28.6% peak speedup fp16 1.25 bf16 1.25
+[bench] cuda_kernel  mlp_up    M=4    G=128     232.45 us    261.6 GB/s  15.7% peak speedup fp16 0.683 bf16 0.687
+[bench] cuda_kernel  mlp_up    M=8    G=128     441.34 us    138.4 GB/s   8.3% peak speedup fp16 0.387 bf16 0.39
+[bench] cuda_kernel  mlp_up    M=16   G=128     867.33 us     71.0 GB/s   4.3% peak speedup fp16 0.192 bf16 0.192
+[bench] cuda_kernel  mlp_up    M=32   G=128    1708.03 us     36.7 GB/s   2.2% peak speedup fp16 0.1 bf16 0.109
+[bench] cuda_kernel  mlp_up    M=64   G=128    3390.46 us     19.1 GB/s   1.1% peak speedup fp16 0.05 bf16 0.05
+[bench] cuda_kernel  mlp_up    M=128  G=128    6760.45 us     10.2 GB/s   0.6% peak speedup fp16 0.028 bf16 0.037
+[bench] cuda_kernel  mlp_up    M=256  G=128   13499.39 us      5.7 GB/s   0.3% peak speedup fp16 0.02 bf16 0.024
+[bench] marlin       mlp_up    M=1    G=128      50.18 us   1208.2 GB/s  72.4% peak speedup fp16 3.122 bf16 3.163
+[bench] marlin       mlp_up    M=2    G=128      51.20 us   1185.3 GB/s  71.0% peak speedup fp16 3.1 bf16 3.1
+[bench] marlin       mlp_up    M=4    G=128      51.20 us   1187.8 GB/s  71.2% peak speedup fp16 3.1 bf16 3.12
+[bench] marlin       mlp_up    M=8    G=128      51.20 us   1193.0 GB/s  71.5% peak speedup fp16 3.34 bf16 3.36
+[bench] marlin       mlp_up    M=16   G=128      54.27 us   1135.1 GB/s  68.0% peak speedup fp16 3.075 bf16 3.075
+[bench] marlin       mlp_up    M=32   G=128      60.42 us   1037.0 GB/s  62.2% peak speedup fp16 2.831 bf16 3.068
+[bench] marlin       mlp_up    M=64   G=128      91.14 us    710.5 GB/s  42.6% peak speedup fp16 1.854 bf16 1.843
+[bench] marlin       mlp_up    M=128  G=128     165.89 us    415.6 GB/s  24.9% peak speedup fp16 1.136 bf16 1.528
+[bench] marlin       mlp_up    M=256  G=128     310.27 us    249.2 GB/s  14.9% peak speedup fp16 0.875 bf16 1.036
+[bench] torchao      mlp_up    M=1    G=128      57.34 us   1057.1 GB/s  63.4% peak speedup fp16 2.732 bf16 2.768
+[bench] torchao      mlp_up    M=2    G=128      59.39 us   1021.8 GB/s  61.2% peak speedup fp16 2.672 bf16 2.672
+[bench] torchao      mlp_up    M=4    G=128      77.82 us    781.5 GB/s  46.8% peak speedup fp16 2.039 bf16 2.053
+[bench] torchao      mlp_up    M=8    G=128     125.95 us    484.9 GB/s  29.1% peak speedup fp16 1.358 bf16 1.366
+[bench] torchao      mlp_up    M=16   G=128     214.02 us    287.8 GB/s  17.3% peak speedup fp16 0.78 bf16 0.78
+[bench] torchao      mlp_up    M=32   G=128     415.74 us    150.7 GB/s   9.0% peak speedup fp16 0.411 bf16 0.446
+[bench] torchao      mlp_up    M=64   G=128     814.08 us     79.5 GB/s   4.8% peak speedup fp16 0.208 bf16 0.206
+[bench] torchao      mlp_up    M=128  G=128    1618.94 us     42.6 GB/s   2.6% peak speedup fp16 0.116 bf16 0.157
+[bench] torchao      mlp_up    M=256  G=128    3228.67 us     24.0 GB/s   1.4% peak speedup fp16 0.084 bf16 0.1
+[bench] cublas       mlp_down  M=1    G=128      83.97 us   1399.1 GB/s  83.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=2    G=128      86.02 us   1366.2 GB/s  81.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=4    G=128      86.02 us   1367.0 GB/s  81.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=8    G=128      86.02 us   1368.8 GB/s  82.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=16   G=128      86.02 us   1372.2 GB/s  82.2% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=32   G=128      83.97 us   1412.7 GB/s  84.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=64   G=128      87.04 us   1376.4 GB/s  82.5% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=128  G=128     107.52 us   1136.2 GB/s  68.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=256  G=128     139.26 us    911.1 GB/s  54.6% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_down  M=1    G=128      83.97 us   1399.1 GB/s  83.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=2    G=128      86.02 us   1366.2 GB/s  81.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=4    G=128      86.02 us   1367.0 GB/s  81.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=8    G=128      86.02 us   1368.8 GB/s  82.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=16   G=128      86.02 us   1372.2 GB/s  82.2% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=32   G=128      86.02 us   1379.0 GB/s  82.7% peak speedup fp16 0.976 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=64   G=128      86.53 us   1384.5 GB/s  83.0% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=128  G=128      90.11 us   1355.6 GB/s  81.3% peak speedup fp16 1.193 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=256  G=128     139.26 us    911.1 GB/s  54.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cuda_kernel  mlp_down  M=1    G=128      44.03 us    688.5 GB/s  41.3% peak speedup fp16 1.907 bf16 1.907
+[bench] cuda_kernel  mlp_down  M=2    G=128      87.04 us    348.7 GB/s  20.9% peak speedup fp16 0.988 bf16 0.988
+[bench] cuda_kernel  mlp_down  M=4    G=128     153.60 us    198.1 GB/s  11.9% peak speedup fp16 0.56 bf16 0.56
+[bench] cuda_kernel  mlp_down  M=8    G=128     295.94 us    103.3 GB/s   6.2% peak speedup fp16 0.291 bf16 0.291
+[bench] cuda_kernel  mlp_down  M=16   G=128     488.45 us     63.2 GB/s   3.8% peak speedup fp16 0.176 bf16 0.176
+[bench] cuda_kernel  mlp_down  M=32   G=128     955.39 us     32.9 GB/s   2.0% peak speedup fp16 0.088 bf16 0.09
+[bench] cuda_kernel  mlp_down  M=64   G=128    1806.34 us     18.1 GB/s   1.1% peak speedup fp16 0.048 bf16 0.048
+[bench] cuda_kernel  mlp_down  M=128  G=128    3584.00 us      9.8 GB/s   0.6% peak speedup fp16 0.03 bf16 0.025
+[bench] cuda_kernel  mlp_down  M=256  G=128    7135.23 us      5.6 GB/s   0.3% peak speedup fp16 0.02 bf16 0.02
+[bench] marlin       mlp_down  M=1    G=128      30.21 us   1003.5 GB/s  60.1% peak speedup fp16 2.78 bf16 2.78
+[bench] marlin       mlp_down  M=2    G=128      30.72 us    988.0 GB/s  59.2% peak speedup fp16 2.8 bf16 2.8
+[bench] marlin       mlp_down  M=4    G=128      30.72 us    990.4 GB/s  59.4% peak speedup fp16 2.8 bf16 2.8
+[bench] marlin       mlp_down  M=8    G=128      30.72 us    995.2 GB/s  59.7% peak speedup fp16 2.8 bf16 2.8
+[bench] marlin       mlp_down  M=16   G=128      32.77 us    942.0 GB/s  56.5% peak speedup fp16 2.625 bf16 2.625
+[bench] marlin       mlp_down  M=32   G=128      44.03 us    714.4 GB/s  42.8% peak speedup fp16 1.907 bf16 1.953
+[bench] marlin       mlp_down  M=64   G=128      70.66 us    461.9 GB/s  27.7% peak speedup fp16 1.232 bf16 1.225
+[bench] marlin       mlp_down  M=128  G=128      97.28 us    359.7 GB/s  21.6% peak speedup fp16 1.105 bf16 0.926
+[bench] marlin       mlp_down  M=256  G=128     158.72 us    250.2 GB/s  15.0% peak speedup fp16 0.877 bf16 0.877
+[bench] torchao      mlp_down  M=1    G=128      38.91 us    779.1 GB/s  46.7% peak speedup fp16 2.158 bf16 2.158
+[bench] torchao      mlp_down  M=2    G=128      41.98 us    722.9 GB/s  43.3% peak speedup fp16 2.049 bf16 2.049
+[bench] torchao      mlp_down  M=4    G=128      51.20 us    594.2 GB/s  35.6% peak speedup fp16 1.68 bf16 1.68
+[bench] torchao      mlp_down  M=8    G=128      80.90 us    377.9 GB/s  22.7% peak speedup fp16 1.063 bf16 1.063
+[bench] torchao      mlp_down  M=16   G=128     124.93 us    247.1 GB/s  14.8% peak speedup fp16 0.689 bf16 0.689
+[bench] torchao      mlp_down  M=32   G=128     227.33 us    138.4 GB/s   8.3% peak speedup fp16 0.369 bf16 0.378
+[bench] torchao      mlp_down  M=64   G=128     438.27 us     74.5 GB/s   4.5% peak speedup fp16 0.199 bf16 0.197
+[bench] torchao      mlp_down  M=128  G=128     854.02 us     41.0 GB/s   2.5% peak speedup fp16 0.126 bf16 0.106
+[bench] torchao      mlp_down  M=256  G=128    1661.44 us     23.9 GB/s   1.4% peak speedup fp16 0.084 bf16 0.084
+[bench] done: results/cuda_v2_15191045_base.csv
+
+=== 2b. full sweep: CUDA v2 (own process) -> results/cuda_v2_15191045_v2.csv ===
+[harness] skipping impls/bitblas: excluded: requires CUDA 12
+W1201 04:40:11.110000 2664398 site-packages/torch/_opaque_base.py:6] torch._opaque_base is deprecated, use torch._custom_class_base instead
+W1201 04:40:11.110000 2664398 site-packages/torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1201 04:40:11.110000 2664398 site-packages/torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+W1201 04:40:15.753000 2664398 site-packages/torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1201 04:40:16.307000 2664398 site-packages/torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+[bench] GPU: NVIDIA A100 80GB PCIe
+[bench] measured peak bandwidth: 1667 GB/s (1.67 TB/s), from a 1024 MB device-to-device copy counted as 2048 MB moved (read + write)
+[bench] sweep=full scheme=symmetric impls=['cublas', 'cublas_bf16', 'cuda_kernel_v2']
+[bench] writing results/cuda_v2_15191045_v2.csv
+[bench] cublas       attn_qkv  M=1    G=32       41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=2    G=32       43.52 us   1157.5 GB/s  69.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=4    G=32       44.03 us   1144.9 GB/s  68.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=8    G=32       44.03 us   1146.8 GB/s  68.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=16   G=32       44.03 us   1150.5 GB/s  69.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=32   G=32       36.86 us   1383.1 GB/s  83.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=64   G=32       36.86 us   1400.9 GB/s  84.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=128  G=32       47.10 us   1124.2 GB/s  67.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=256  G=32       65.54 us    848.0 GB/s  50.9% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_qkv  M=1    G=32       41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=2    G=32       44.03 us   1144.0 GB/s  68.6% peak speedup fp16 0.988 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=4    G=32       44.03 us   1144.9 GB/s  68.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=8    G=32       44.03 us   1146.8 GB/s  68.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=16   G=32       44.03 us   1150.5 GB/s  69.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=32   G=32       38.91 us   1310.3 GB/s  78.6% peak speedup fp16 0.947 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=64   G=32       37.89 us   1363.0 GB/s  81.8% peak speedup fp16 0.973 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=128  G=32       47.10 us   1124.2 GB/s  67.4% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=256  G=32       60.42 us    919.9 GB/s  55.2% peak speedup fp16 1.085 bf16 1.0
+[bench] cuda_kernel_v2 attn_qkv  M=1    G=32       24.58 us    576.8 GB/s  34.6% peak speedup fp16 1.708 bf16 1.708
+[bench] cuda_kernel_v2 attn_qkv  M=2    G=32       24.58 us    577.7 GB/s  34.7% peak speedup fp16 1.771 bf16 1.792
+[bench] cuda_kernel_v2 attn_qkv  M=4    G=32       25.60 us    556.2 GB/s  33.4% peak speedup fp16 1.72 bf16 1.72
+[bench] cuda_kernel_v2 attn_qkv  M=8    G=32       25.60 us    559.4 GB/s  33.6% peak speedup fp16 1.72 bf16 1.72
+[bench] cuda_kernel_v2 attn_qkv  M=16   G=32       29.70 us    487.7 GB/s  29.3% peak speedup fp16 1.483 bf16 1.483
+[bench] cuda_kernel_v2 attn_qkv  M=32   G=32       41.98 us    352.8 GB/s  21.2% peak speedup fp16 0.878 bf16 0.927
+[bench] cuda_kernel_v2 attn_qkv  M=64   G=32      155.65 us     99.4 GB/s   6.0% peak speedup fp16 0.237 bf16 0.243
+[bench] cuda_kernel_v2 attn_qkv  M=128  G=32      316.42 us     53.0 GB/s   3.2% peak speedup fp16 0.149 bf16 0.149
+[bench] cuda_kernel_v2 attn_qkv  M=256  G=32      595.97 us     32.5 GB/s   2.0% peak speedup fp16 0.11 bf16 0.101
+[bench] cublas       attn_out  M=1    G=32       27.65 us   1214.2 GB/s  72.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=2    G=32       27.14 us   1237.7 GB/s  74.2% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=4    G=32       26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=8    G=32       26.62 us   1265.2 GB/s  75.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=16   G=32       27.65 us   1223.1 GB/s  73.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=32   G=32       27.65 us   1232.6 GB/s  73.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=64   G=32       28.67 us   1206.9 GB/s  72.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=128  G=32       34.82 us   1024.0 GB/s  61.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=256  G=32       55.30 us    682.7 GB/s  41.0% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_out  M=1    G=32       27.65 us   1214.2 GB/s  72.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=2    G=32       26.62 us   1261.5 GB/s  75.7% peak speedup fp16 1.019 bf16 1.0
+[bench] cublas_bf16  attn_out  M=4    G=32       26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=8    G=32       27.65 us   1218.4 GB/s  73.1% peak speedup fp16 0.963 bf16 1.0
+[bench] cublas_bf16  attn_out  M=16   G=32       27.65 us   1223.1 GB/s  73.4% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=32   G=32       27.14 us   1255.8 GB/s  75.3% peak speedup fp16 1.019 bf16 1.0
+[bench] cublas_bf16  attn_out  M=64   G=32       27.65 us   1251.6 GB/s  75.1% peak speedup fp16 1.037 bf16 1.0
+[bench] cublas_bf16  attn_out  M=128  G=32       36.86 us    967.1 GB/s  58.0% peak speedup fp16 0.944 bf16 1.0
+[bench] cublas_bf16  attn_out  M=256  G=32       59.39 us    635.6 GB/s  38.1% peak speedup fp16 0.931 bf16 1.0
+[bench] cuda_kernel_v2 attn_out  M=1    G=32       19.46 us    485.9 GB/s  29.1% peak speedup fp16 1.421 bf16 1.421
+[bench] cuda_kernel_v2 attn_out  M=2    G=32       19.46 us    486.7 GB/s  29.2% peak speedup fp16 1.395 bf16 1.368
+[bench] cuda_kernel_v2 attn_out  M=4    G=32       20.48 us    464.0 GB/s  27.8% peak speedup fp16 1.3 bf16 1.3
+[bench] cuda_kernel_v2 attn_out  M=8    G=32       23.55 us    406.3 GB/s  24.4% peak speedup fp16 1.13 bf16 1.174
+[bench] cuda_kernel_v2 attn_out  M=16   G=32       27.65 us    350.8 GB/s  21.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cuda_kernel_v2 attn_out  M=32   G=32       40.96 us    243.2 GB/s  14.6% peak speedup fp16 0.675 bf16 0.663
+[bench] cuda_kernel_v2 attn_out  M=64   G=32      113.66 us     92.3 GB/s   5.5% peak speedup fp16 0.252 bf16 0.243
+[bench] cuda_kernel_v2 attn_out  M=128  G=32      222.21 us     51.9 GB/s   3.1% peak speedup fp16 0.157 bf16 0.166
+[bench] cuda_kernel_v2 attn_out  M=256  G=32      409.60 us     33.3 GB/s   2.0% peak speedup fp16 0.135 bf16 0.145
+[bench] cublas       mlp_up    M=1    G=32      157.70 us   1489.9 GB/s  89.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=2    G=32      157.70 us   1490.3 GB/s  89.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=4    G=32      158.72 us   1481.5 GB/s  88.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=8    G=32      172.03 us   1368.4 GB/s  82.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=16   G=32      166.91 us   1413.5 GB/s  84.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=32   G=32      171.01 us   1385.8 GB/s  83.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=64   G=32      168.96 us   1415.0 GB/s  84.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=128  G=32      188.93 us   1287.6 GB/s  77.2% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=256  G=32      270.34 us    930.9 GB/s  55.8% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_up    M=1    G=32      157.70 us   1489.9 GB/s  89.4% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=2    G=32      158.72 us   1480.7 GB/s  88.8% peak speedup fp16 0.994 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=4    G=32      159.74 us   1472.0 GB/s  88.3% peak speedup fp16 0.994 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=8    G=32      172.03 us   1368.4 GB/s  82.1% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=16   G=32      166.91 us   1413.5 GB/s  84.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=32   G=32      185.34 us   1278.6 GB/s  76.7% peak speedup fp16 0.923 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=64   G=32      167.94 us   1423.6 GB/s  85.4% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=128  G=32      252.93 us    961.8 GB/s  57.7% peak speedup fp16 0.747 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=256  G=32      320.51 us    785.2 GB/s  47.1% peak speedup fp16 0.843 bf16 1.0
+[bench] cuda_kernel_v2 mlp_up    M=1    G=32       77.82 us    849.7 GB/s  51.0% peak speedup fp16 2.026 bf16 2.026
+[bench] cuda_kernel_v2 mlp_up    M=2    G=32       77.82 us    850.5 GB/s  51.0% peak speedup fp16 2.026 bf16 2.039
+[bench] cuda_kernel_v2 mlp_up    M=4    G=32       78.85 us    841.1 GB/s  50.5% peak speedup fp16 2.013 bf16 2.026
+[bench] cuda_kernel_v2 mlp_up    M=8    G=32       76.80 us    867.0 GB/s  52.0% peak speedup fp16 2.24 bf16 2.24
+[bench] cuda_kernel_v2 mlp_up    M=16   G=32       97.28 us    689.9 GB/s  41.4% peak speedup fp16 1.716 bf16 1.716
+[bench] cuda_kernel_v2 mlp_up    M=32   G=32      157.70 us    432.2 GB/s  25.9% peak speedup fp16 1.084 bf16 1.175
+[bench] cuda_kernel_v2 mlp_up    M=64   G=32      623.62 us    112.7 GB/s   6.8% peak speedup fp16 0.271 bf16 0.269
+[bench] cuda_kernel_v2 mlp_up    M=128  G=32     1318.40 us     56.5 GB/s   3.4% peak speedup fp16 0.143 bf16 0.192
+[bench] cuda_kernel_v2 mlp_up    M=256  G=32     2647.55 us     31.3 GB/s   1.9% peak speedup fp16 0.102 bf16 0.121
+[bench] cublas       mlp_down  M=1    G=32       83.97 us   1399.1 GB/s  83.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=2    G=32       87.04 us   1350.1 GB/s  81.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=4    G=32       87.04 us   1351.0 GB/s  81.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=8    G=32       87.04 us   1352.7 GB/s  81.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=16   G=32       87.04 us   1356.0 GB/s  81.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=32   G=32       84.99 us   1395.7 GB/s  83.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=64   G=32       86.02 us   1392.8 GB/s  83.5% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=128  G=32      102.40 us   1193.0 GB/s  71.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=256  G=32      139.26 us    911.1 GB/s  54.7% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_down  M=1    G=32       84.99 us   1382.2 GB/s  82.9% peak speedup fp16 0.988 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=2    G=32       87.04 us   1350.1 GB/s  81.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=4    G=32       86.02 us   1367.0 GB/s  82.0% peak speedup fp16 1.012 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=8    G=32       87.04 us   1352.7 GB/s  81.1% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=16   G=32       86.02 us   1372.2 GB/s  82.3% peak speedup fp16 1.012 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=32   G=32       87.04 us   1362.8 GB/s  81.8% peak speedup fp16 0.976 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=64   G=32       86.02 us   1392.8 GB/s  83.5% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=128  G=32       91.14 us   1340.4 GB/s  80.4% peak speedup fp16 1.124 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=256  G=32      139.26 us    911.1 GB/s  54.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cuda_kernel_v2 mlp_down  M=1    G=32       47.10 us    702.0 GB/s  42.1% peak speedup fp16 1.783 bf16 1.804
+[bench] cuda_kernel_v2 mlp_down  M=2    G=32       47.10 us    702.8 GB/s  42.2% peak speedup fp16 1.848 bf16 1.848
+[bench] cuda_kernel_v2 mlp_down  M=4    G=32       47.10 us    704.3 GB/s  42.3% peak speedup fp16 1.848 bf16 1.826
+[bench] cuda_kernel_v2 mlp_down  M=8    G=32       58.88 us    566.0 GB/s  34.0% peak speedup fp16 1.478 bf16 1.478
+[bench] cuda_kernel_v2 mlp_down  M=16   G=32       67.58 us    497.5 GB/s  29.8% peak speedup fp16 1.288 bf16 1.273
+[bench] cuda_kernel_v2 mlp_down  M=32   G=32      108.54 us    315.2 GB/s  18.9% peak speedup fp16 0.783 bf16 0.802
+[bench] cuda_kernel_v2 mlp_down  M=64   G=32      367.62 us     96.3 GB/s   5.8% peak speedup fp16 0.234 bf16 0.234
+[bench] cuda_kernel_v2 mlp_down  M=128  G=32      684.03 us     55.2 GB/s   3.3% peak speedup fp16 0.15 bf16 0.133
+[bench] cuda_kernel_v2 mlp_down  M=256  G=32     1331.20 us     31.9 GB/s   1.9% peak speedup fp16 0.105 bf16 0.105
+[bench] cublas       attn_qkv  M=1    G=64       41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=2    G=64       44.03 us   1144.0 GB/s  68.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=4    G=64       44.03 us   1144.9 GB/s  68.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=8    G=64       44.03 us   1146.8 GB/s  68.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=16   G=64       44.03 us   1150.5 GB/s  69.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=32   G=64       36.86 us   1383.1 GB/s  83.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=64   G=64       37.89 us   1363.0 GB/s  81.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=128  G=64       47.10 us   1124.2 GB/s  67.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=256  G=64       65.54 us    848.0 GB/s  50.9% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_qkv  M=1    G=64       41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=2    G=64       44.03 us   1144.0 GB/s  68.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=4    G=64       44.03 us   1144.9 GB/s  68.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=8    G=64       44.03 us   1146.8 GB/s  68.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=16   G=64       44.03 us   1150.5 GB/s  69.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=32   G=64       38.91 us   1310.3 GB/s  78.6% peak speedup fp16 0.947 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=64   G=64       37.89 us   1363.0 GB/s  81.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=128  G=64       47.10 us   1124.2 GB/s  67.4% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=256  G=64       60.42 us    919.9 GB/s  55.2% peak speedup fp16 1.085 bf16 1.0
+[bench] cuda_kernel_v2 attn_qkv  M=1    G=64       24.58 us    544.8 GB/s  32.7% peak speedup fp16 1.708 bf16 1.708
+[bench] cuda_kernel_v2 attn_qkv  M=2    G=64       24.58 us    545.7 GB/s  32.7% peak speedup fp16 1.792 bf16 1.792
+[bench] cuda_kernel_v2 attn_qkv  M=4    G=64       24.58 us    547.3 GB/s  32.8% peak speedup fp16 1.792 bf16 1.792
+[bench] cuda_kernel_v2 attn_qkv  M=8    G=64       25.60 us    528.6 GB/s  31.7% peak speedup fp16 1.72 bf16 1.72
+[bench] cuda_kernel_v2 attn_qkv  M=16   G=64       28.67 us    477.7 GB/s  28.7% peak speedup fp16 1.536 bf16 1.536
+[bench] cuda_kernel_v2 attn_qkv  M=32   G=64       41.98 us    334.0 GB/s  20.0% peak speedup fp16 0.878 bf16 0.927
+[bench] cuda_kernel_v2 attn_qkv  M=64   G=64      154.62 us     94.9 GB/s   5.7% peak speedup fp16 0.245 bf16 0.245
+[bench] cuda_kernel_v2 attn_qkv  M=128  G=64      311.81 us     51.3 GB/s   3.1% peak speedup fp16 0.151 bf16 0.151
+[bench] cuda_kernel_v2 attn_qkv  M=256  G=64      592.90 us     31.4 GB/s   1.9% peak speedup fp16 0.111 bf16 0.102
+[bench] cublas       attn_out  M=1    G=64       27.65 us   1214.2 GB/s  72.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=2    G=64       26.62 us   1261.5 GB/s  75.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=4    G=64       27.65 us   1216.0 GB/s  72.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=8    G=64       27.65 us   1218.4 GB/s  73.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=16   G=64       27.65 us   1223.1 GB/s  73.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=32   G=64       27.65 us   1232.6 GB/s  73.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=64   G=64       27.65 us   1251.6 GB/s  75.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=128  G=64       34.82 us   1024.0 GB/s  61.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=256  G=64       55.30 us    682.7 GB/s  41.0% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_out  M=1    G=64       27.65 us   1214.2 GB/s  72.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=2    G=64       26.62 us   1261.5 GB/s  75.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=4    G=64       26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.038 bf16 1.0
+[bench] cublas_bf16  attn_out  M=8    G=64       26.62 us   1265.2 GB/s  75.9% peak speedup fp16 1.038 bf16 1.0
+[bench] cublas_bf16  attn_out  M=16   G=64       27.65 us   1223.1 GB/s  73.4% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=32   G=64       27.65 us   1232.6 GB/s  73.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=64   G=64       27.65 us   1251.6 GB/s  75.1% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=128  G=64       36.86 us    967.1 GB/s  58.0% peak speedup fp16 0.944 bf16 1.0
+[bench] cublas_bf16  attn_out  M=256  G=64       59.39 us    635.6 GB/s  38.1% peak speedup fp16 0.931 bf16 1.0
+[bench] cuda_kernel_v2 attn_out  M=1    G=64       18.43 us    484.4 GB/s  29.1% peak speedup fp16 1.5 bf16 1.5
+[bench] cuda_kernel_v2 attn_out  M=2    G=64       18.43 us    485.3 GB/s  29.1% peak speedup fp16 1.444 bf16 1.444
+[bench] cuda_kernel_v2 attn_out  M=4    G=64       19.46 us    461.5 GB/s  27.7% peak speedup fp16 1.421 bf16 1.368
+[bench] cuda_kernel_v2 attn_out  M=8    G=64       23.55 us    384.0 GB/s  23.0% peak speedup fp16 1.174 bf16 1.13
+[bench] cuda_kernel_v2 attn_out  M=16   G=64       27.65 us    331.9 GB/s  19.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cuda_kernel_v2 attn_out  M=32   G=64       40.96 us    230.4 GB/s  13.8% peak speedup fp16 0.675 bf16 0.675
+[bench] cuda_kernel_v2 attn_out  M=64   G=64      115.71 us     86.1 GB/s   5.2% peak speedup fp16 0.239 bf16 0.239
+[bench] cuda_kernel_v2 attn_out  M=128  G=64      223.23 us     49.3 GB/s   3.0% peak speedup fp16 0.156 bf16 0.165
+[bench] cuda_kernel_v2 attn_out  M=256  G=64      408.58 us     32.1 GB/s   1.9% peak speedup fp16 0.135 bf16 0.145
+[bench] cublas       mlp_up    M=1    G=64      157.70 us   1489.9 GB/s  89.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=2    G=64      158.72 us   1480.7 GB/s  88.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=4    G=64      158.72 us   1481.5 GB/s  88.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=8    G=64      172.03 us   1368.4 GB/s  82.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=16   G=64      167.94 us   1404.9 GB/s  84.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=32   G=64      171.01 us   1385.8 GB/s  83.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=64   G=64      168.96 us   1415.0 GB/s  84.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=128  G=64      189.44 us   1284.2 GB/s  77.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=256  G=64      269.31 us    934.4 GB/s  56.1% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_up    M=1    G=64      157.70 us   1489.9 GB/s  89.4% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=2    G=64      158.72 us   1480.7 GB/s  88.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=4    G=64      159.74 us   1472.0 GB/s  88.3% peak speedup fp16 0.994 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=8    G=64      171.01 us   1376.6 GB/s  82.6% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=16   G=64      168.96 us   1396.4 GB/s  83.8% peak speedup fp16 0.994 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=32   G=64      186.37 us   1271.6 GB/s  76.3% peak speedup fp16 0.918 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=64   G=64      167.94 us   1423.6 GB/s  85.4% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=128  G=64      251.90 us    965.7 GB/s  57.9% peak speedup fp16 0.752 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=256  G=64      321.54 us    782.7 GB/s  46.9% peak speedup fp16 0.838 bf16 1.0
+[bench] cuda_kernel_v2 mlp_up    M=1    G=64       77.82 us    802.5 GB/s  48.1% peak speedup fp16 2.026 bf16 2.026
+[bench] cuda_kernel_v2 mlp_up    M=2    G=64       77.82 us    803.4 GB/s  48.2% peak speedup fp16 2.039 bf16 2.039
+[bench] cuda_kernel_v2 mlp_up    M=4    G=64       77.82 us    805.1 GB/s  48.3% peak speedup fp16 2.039 bf16 2.053
+[bench] cuda_kernel_v2 mlp_up    M=8    G=64       72.70 us    865.4 GB/s  51.9% peak speedup fp16 2.366 bf16 2.352
+[bench] cuda_kernel_v2 mlp_up    M=16   G=64       96.26 us    659.1 GB/s  39.5% peak speedup fp16 1.745 bf16 1.755
+[bench] cuda_kernel_v2 mlp_up    M=32   G=64      156.67 us    411.6 GB/s  24.7% peak speedup fp16 1.092 bf16 1.19
+[bench] cuda_kernel_v2 mlp_up    M=64   G=64      620.54 us    107.3 GB/s   6.4% peak speedup fp16 0.272 bf16 0.271
+[bench] cuda_kernel_v2 mlp_up    M=128  G=64     1311.74 us     54.0 GB/s   3.2% peak speedup fp16 0.144 bf16 0.192
+[bench] cuda_kernel_v2 mlp_up    M=256  G=64     2658.30 us     29.8 GB/s   1.8% peak speedup fp16 0.101 bf16 0.121
+[bench] cublas       mlp_down  M=1    G=64       83.97 us   1399.1 GB/s  83.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=2    G=64       86.02 us   1366.2 GB/s  82.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=4    G=64       86.02 us   1367.0 GB/s  82.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=8    G=64       86.02 us   1368.8 GB/s  82.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=16   G=64       86.02 us   1372.2 GB/s  82.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=32   G=64       83.97 us   1412.7 GB/s  84.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=64   G=64       86.02 us   1392.8 GB/s  83.5% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=128  G=64      107.52 us   1136.2 GB/s  68.2% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=256  G=64      141.31 us    897.9 GB/s  53.9% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_down  M=1    G=64       85.50 us   1373.9 GB/s  82.4% peak speedup fp16 0.982 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=2    G=64       86.02 us   1366.2 GB/s  82.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=4    G=64       87.04 us   1351.0 GB/s  81.0% peak speedup fp16 0.988 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=8    G=64       86.02 us   1368.8 GB/s  82.1% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=16   G=64       87.04 us   1356.0 GB/s  81.3% peak speedup fp16 0.988 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=32   G=64       86.02 us   1379.0 GB/s  82.7% peak speedup fp16 0.976 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=64   G=64       86.02 us   1392.8 GB/s  83.5% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=128  G=64       91.65 us   1332.9 GB/s  80.0% peak speedup fp16 1.173 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=256  G=64      139.26 us    911.1 GB/s  54.7% peak speedup fp16 1.015 bf16 1.0
+[bench] cuda_kernel_v2 mlp_down  M=1    G=64       46.08 us    677.8 GB/s  40.7% peak speedup fp16 1.822 bf16 1.856
+[bench] cuda_kernel_v2 mlp_down  M=2    G=64       46.08 us    678.6 GB/s  40.7% peak speedup fp16 1.867 bf16 1.867
+[bench] cuda_kernel_v2 mlp_down  M=4    G=64       46.08 us    680.2 GB/s  40.8% peak speedup fp16 1.867 bf16 1.889
+[bench] cuda_kernel_v2 mlp_down  M=8    G=64       58.37 us    539.5 GB/s  32.4% peak speedup fp16 1.474 bf16 1.474
+[bench] cuda_kernel_v2 mlp_down  M=16   G=64       66.56 us    477.5 GB/s  28.6% peak speedup fp16 1.292 bf16 1.308
+[bench] cuda_kernel_v2 mlp_down  M=32   G=64      107.52 us    301.1 GB/s  18.1% peak speedup fp16 0.781 bf16 0.8
+[bench] cuda_kernel_v2 mlp_down  M=64   G=64      358.40 us     93.6 GB/s   5.6% peak speedup fp16 0.24 bf16 0.24
+[bench] cuda_kernel_v2 mlp_down  M=128  G=64      676.35 us     53.1 GB/s   3.2% peak speedup fp16 0.159 bf16 0.136
+[bench] cuda_kernel_v2 mlp_down  M=256  G=64     1328.13 us     30.6 GB/s   1.8% peak speedup fp16 0.106 bf16 0.105
+[bench] cublas       attn_qkv  M=1    G=128      41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=2    G=128      44.03 us   1144.0 GB/s  68.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=4    G=128      44.03 us   1144.9 GB/s  68.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=8    G=128      44.03 us   1146.8 GB/s  68.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=16   G=128      44.03 us   1150.5 GB/s  69.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=32   G=128      36.86 us   1383.1 GB/s  83.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=64   G=128      37.89 us   1363.0 GB/s  81.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=128  G=128      47.10 us   1124.2 GB/s  67.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_qkv  M=256  G=128      65.54 us    848.0 GB/s  50.9% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_qkv  M=1    G=128      41.98 us   1199.3 GB/s  71.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=2    G=128      44.03 us   1144.0 GB/s  68.6% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=4    G=128      44.03 us   1144.9 GB/s  68.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=8    G=128      44.03 us   1146.8 GB/s  68.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=16   G=128      44.03 us   1150.5 GB/s  69.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=32   G=128      38.91 us   1310.3 GB/s  78.6% peak speedup fp16 0.947 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=64   G=128      37.89 us   1363.0 GB/s  81.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=128  G=128      47.10 us   1124.2 GB/s  67.4% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_qkv  M=256  G=128      60.42 us    919.9 GB/s  55.2% peak speedup fp16 1.085 bf16 1.0
+[bench] cuda_kernel_v2 attn_qkv  M=1    G=128      24.58 us    528.8 GB/s  31.7% peak speedup fp16 1.708 bf16 1.708
+[bench] cuda_kernel_v2 attn_qkv  M=2    G=128      24.58 us    529.7 GB/s  31.8% peak speedup fp16 1.792 bf16 1.792
+[bench] cuda_kernel_v2 attn_qkv  M=4    G=128      24.58 us    531.3 GB/s  31.9% peak speedup fp16 1.792 bf16 1.792
+[bench] cuda_kernel_v2 attn_qkv  M=8    G=128      24.58 us    534.7 GB/s  32.1% peak speedup fp16 1.792 bf16 1.792
+[bench] cuda_kernel_v2 attn_qkv  M=16   G=128      28.67 us    464.0 GB/s  27.8% peak speedup fp16 1.536 bf16 1.536
+[bench] cuda_kernel_v2 attn_qkv  M=32   G=128      41.98 us    324.7 GB/s  19.5% peak speedup fp16 0.878 bf16 0.927
+[bench] cuda_kernel_v2 attn_qkv  M=64   G=128     158.72 us     90.0 GB/s   5.4% peak speedup fp16 0.239 bf16 0.239
+[bench] cuda_kernel_v2 attn_qkv  M=128  G=128     313.34 us     49.8 GB/s   3.0% peak speedup fp16 0.15 bf16 0.15
+[bench] cuda_kernel_v2 attn_qkv  M=256  G=128     593.92 us     30.7 GB/s   1.8% peak speedup fp16 0.11 bf16 0.102
+[bench] cublas       attn_out  M=1    G=128      27.65 us   1214.2 GB/s  72.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=2    G=128      26.62 us   1261.5 GB/s  75.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=4    G=128      26.62 us   1262.8 GB/s  75.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=8    G=128      26.62 us   1265.2 GB/s  75.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=16   G=128      27.65 us   1223.1 GB/s  73.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=32   G=128      27.65 us   1232.6 GB/s  73.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=64   G=128      30.72 us   1126.4 GB/s  67.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=128  G=128      34.82 us   1024.0 GB/s  61.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       attn_out  M=256  G=128      55.30 us    682.7 GB/s  41.0% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  attn_out  M=1    G=128      27.65 us   1214.2 GB/s  72.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=2    G=128      27.65 us   1214.8 GB/s  72.9% peak speedup fp16 0.963 bf16 1.0
+[bench] cublas_bf16  attn_out  M=4    G=128      27.65 us   1216.0 GB/s  72.9% peak speedup fp16 0.963 bf16 1.0
+[bench] cublas_bf16  attn_out  M=8    G=128      27.65 us   1218.4 GB/s  73.1% peak speedup fp16 0.963 bf16 1.0
+[bench] cublas_bf16  attn_out  M=16   G=128      27.65 us   1223.1 GB/s  73.4% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=32   G=128      27.65 us   1232.6 GB/s  73.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  attn_out  M=64   G=128      28.67 us   1206.9 GB/s  72.4% peak speedup fp16 1.071 bf16 1.0
+[bench] cublas_bf16  attn_out  M=128  G=128      36.86 us    967.1 GB/s  58.0% peak speedup fp16 0.944 bf16 1.0
+[bench] cublas_bf16  attn_out  M=256  G=128      59.39 us    635.6 GB/s  38.1% peak speedup fp16 0.931 bf16 1.0
+[bench] cuda_kernel_v2 attn_out  M=1    G=128      18.43 us    470.2 GB/s  28.2% peak speedup fp16 1.5 bf16 1.5
+[bench] cuda_kernel_v2 attn_out  M=2    G=128      18.43 us    471.1 GB/s  28.3% peak speedup fp16 1.444 bf16 1.5
+[bench] cuda_kernel_v2 attn_out  M=4    G=128      19.46 us    448.0 GB/s  26.9% peak speedup fp16 1.368 bf16 1.421
+[bench] cuda_kernel_v2 attn_out  M=8    G=128      22.53 us    389.8 GB/s  23.4% peak speedup fp16 1.182 bf16 1.227
+[bench] cuda_kernel_v2 attn_out  M=16   G=128      26.62 us    334.8 GB/s  20.1% peak speedup fp16 1.038 bf16 1.038
+[bench] cuda_kernel_v2 attn_out  M=32   G=128      39.94 us    229.7 GB/s  13.8% peak speedup fp16 0.692 bf16 0.692
+[bench] cuda_kernel_v2 attn_out  M=64   G=128     114.69 us     84.6 GB/s   5.1% peak speedup fp16 0.268 bf16 0.25
+[bench] cuda_kernel_v2 attn_out  M=128  G=128     219.14 us     49.0 GB/s   2.9% peak speedup fp16 0.159 bf16 0.168
+[bench] cuda_kernel_v2 attn_out  M=256  G=128     406.53 us     31.6 GB/s   1.9% peak speedup fp16 0.136 bf16 0.146
+[bench] cublas       mlp_up    M=1    G=128     157.70 us   1489.9 GB/s  89.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=2    G=128     158.72 us   1480.7 GB/s  88.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=4    G=128     159.74 us   1472.0 GB/s  88.3% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=8    G=128     171.01 us   1376.6 GB/s  82.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=16   G=128     166.91 us   1413.5 GB/s  84.8% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=32   G=128     169.98 us   1394.1 GB/s  83.6% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=64   G=128     168.96 us   1415.0 GB/s  84.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=128  G=128     189.44 us   1284.2 GB/s  77.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_up    M=256  G=128     271.36 us    927.4 GB/s  55.6% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_up    M=1    G=128     157.70 us   1489.9 GB/s  89.4% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=2    G=128     158.72 us   1480.7 GB/s  88.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=4    G=128     159.74 us   1472.0 GB/s  88.3% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=8    G=128     172.03 us   1368.4 GB/s  82.1% peak speedup fp16 0.994 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=16   G=128     166.91 us   1413.5 GB/s  84.8% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=32   G=128     185.34 us   1278.6 GB/s  76.7% peak speedup fp16 0.917 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=64   G=128     167.94 us   1423.6 GB/s  85.4% peak speedup fp16 1.006 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=128  G=128     253.95 us    957.9 GB/s  57.5% peak speedup fp16 0.746 bf16 1.0
+[bench] cublas_bf16  mlp_up    M=256  G=128     321.54 us    782.7 GB/s  46.9% peak speedup fp16 0.844 bf16 1.0
+[bench] cuda_kernel_v2 mlp_up    M=1    G=128      77.82 us    778.9 GB/s  46.7% peak speedup fp16 2.026 bf16 2.026
+[bench] cuda_kernel_v2 mlp_up    M=2    G=128      77.82 us    779.8 GB/s  46.8% peak speedup fp16 2.039 bf16 2.039
+[bench] cuda_kernel_v2 mlp_up    M=4    G=128      77.82 us    781.5 GB/s  46.9% peak speedup fp16 2.053 bf16 2.053
+[bench] cuda_kernel_v2 mlp_up    M=8    G=128      69.63 us    877.2 GB/s  52.6% peak speedup fp16 2.456 bf16 2.471
+[bench] cuda_kernel_v2 mlp_up    M=16   G=128      95.23 us    646.9 GB/s  38.8% peak speedup fp16 1.753 bf16 1.753
+[bench] cuda_kernel_v2 mlp_up    M=32   G=128     154.62 us    405.2 GB/s  24.3% peak speedup fp16 1.099 bf16 1.199
+[bench] cuda_kernel_v2 mlp_up    M=64   G=128     630.78 us    102.6 GB/s   6.2% peak speedup fp16 0.268 bf16 0.266
+[bench] cuda_kernel_v2 mlp_up    M=128  G=128    1347.07 us     51.2 GB/s   3.1% peak speedup fp16 0.141 bf16 0.189
+[bench] cuda_kernel_v2 mlp_up    M=256  G=128    2691.58 us     28.7 GB/s   1.7% peak speedup fp16 0.101 bf16 0.119
+[bench] cublas       mlp_down  M=1    G=128      84.99 us   1382.2 GB/s  82.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=2    G=128      87.04 us   1350.1 GB/s  81.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=4    G=128      87.04 us   1351.0 GB/s  81.0% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=8    G=128      87.04 us   1352.7 GB/s  81.1% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=16   G=128      88.06 us   1340.3 GB/s  80.4% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=32   G=128      84.99 us   1395.7 GB/s  83.7% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=64   G=128      86.02 us   1392.8 GB/s  83.5% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=128  G=128     103.42 us   1181.1 GB/s  70.9% peak speedup fp16 1.0 bf16 
+[bench] cublas       mlp_down  M=256  G=128     139.26 us    911.1 GB/s  54.7% peak speedup fp16 1.0 bf16 
+[bench] cublas_bf16  mlp_down  M=1    G=128      84.99 us   1382.2 GB/s  82.9% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=2    G=128      87.04 us   1350.1 GB/s  81.0% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=4    G=128      86.02 us   1367.0 GB/s  82.0% peak speedup fp16 1.012 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=8    G=128      87.04 us   1352.7 GB/s  81.1% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=16   G=128      86.02 us   1372.2 GB/s  82.3% peak speedup fp16 1.024 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=32   G=128      87.04 us   1362.8 GB/s  81.8% peak speedup fp16 0.976 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=64   G=128      86.02 us   1392.8 GB/s  83.5% peak speedup fp16 1.0 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=128  G=128      91.14 us   1340.4 GB/s  80.4% peak speedup fp16 1.135 bf16 1.0
+[bench] cublas_bf16  mlp_down  M=256  G=128     139.26 us    911.1 GB/s  54.7% peak speedup fp16 1.0 bf16 1.0
+[bench] cuda_kernel_v2 mlp_down  M=1    G=128      45.06 us    672.8 GB/s  40.4% peak speedup fp16 1.886 bf16 1.886
+[bench] cuda_kernel_v2 mlp_down  M=2    G=128      45.06 us    673.6 GB/s  40.4% peak speedup fp16 1.932 bf16 1.932
+[bench] cuda_kernel_v2 mlp_down  M=4    G=128      46.08 us    660.3 GB/s  39.6% peak speedup fp16 1.889 bf16 1.867
+[bench] cuda_kernel_v2 mlp_down  M=8    G=128      57.34 us    533.1 GB/s  32.0% peak speedup fp16 1.518 bf16 1.518
+[bench] cuda_kernel_v2 mlp_down  M=16   G=128      65.54 us    471.0 GB/s  28.3% peak speedup fp16 1.344 bf16 1.312
+[bench] cuda_kernel_v2 mlp_down  M=32   G=128     106.50 us    295.4 GB/s  17.7% peak speedup fp16 0.798 bf16 0.817
+[bench] cuda_kernel_v2 mlp_down  M=64   G=128     363.52 us     89.8 GB/s   5.4% peak speedup fp16 0.237 bf16 0.237
+[bench] cuda_kernel_v2 mlp_down  M=128  G=128     676.35 us     51.7 GB/s   3.1% peak speedup fp16 0.153 bf16 0.135
+[bench] cuda_kernel_v2 mlp_down  M=256  G=128    1330.18 us     29.9 GB/s   1.8% peak speedup fp16 0.105 bf16 0.105
+[bench] done: results/cuda_v2_15191045_v2.csv
+
+=== 3. merge and report ===
+[merge] 648 rows -> results/cuda_v2_15191045.csv
+[report] 648 rows from results/cuda_v2_15191045.csv
+[report] wrote /scratch1/sv57690/int4-kernel-study/results/report_cuda_v2_15191045/tables.md
+
+=== v2 vs Marlin at G=128 (latency in us) ===
+
+attn_qkv     M   cuBLAS   Marlin       v1       v2  v2/Marlin
+             1     42.0     19.5     24.6     24.6  1.26x
+             2     44.0     19.5     38.9     24.6  1.26x
+             4     44.0     19.5     61.4     24.6  1.26x
+             8     44.0     19.5    113.7     24.6  1.26x
+            16     44.0     20.5    202.8     28.7  1.40x
+            32     36.9     26.6    384.0     42.0  1.58x
+            64     37.9     42.0    752.6    158.7  3.78x
+           128     46.1     53.2   1484.8    313.3  5.88x
+           256     65.5     79.9   2946.0    593.9  7.44x
+
+attn_out     M   cuBLAS   Marlin       v1       v2  v2/Marlin
+             1     27.6     17.4     18.4     18.4  1.06x
+             2     26.6     18.4     30.7     18.4  1.00x
+             4     26.6     18.4     48.1     19.5  1.06x
+             8     26.6     18.4     88.1     22.5  1.22x
+            16     27.6     19.5    143.4     26.6  1.37x
+            32     27.6     21.5    268.3     39.9  1.86x
+            64     27.6     34.8    515.1    114.7  3.29x
+           128     34.8     45.1   1010.7    219.1  4.86x
+           256     54.3     59.4   1998.8    406.5  6.84x
+
+mlp_up       M   cuBLAS   Marlin       v1       v2  v2/Marlin
+             1    156.7     50.2     71.7     77.8  1.55x
+             2    158.7     51.2    127.0     77.8  1.52x
+             4    158.7     51.2    232.4     77.8  1.52x
+             8    171.0     51.2    441.3     69.6  1.36x
+            16    166.9     54.3    867.3     95.2  1.75x
+            32    171.0     60.4   1708.0    154.6  2.56x
+            64    169.0     91.1   3390.5    630.8  6.92x
+           128    188.4    165.9   6760.4   1347.1  8.12x
+           256    271.4    310.3  13499.4   2691.6  8.67x
+
+mlp_down     M   cuBLAS   Marlin       v1       v2  v2/Marlin
+             1     84.0     30.2     44.0     45.1  1.49x
+             2     86.0     30.7     87.0     45.1  1.47x
+             4     86.0     30.7    153.6     46.1  1.50x
+             8     86.0     30.7    295.9     57.3  1.87x
+            16     86.0     32.8    488.4     65.5  2.00x
+            32     84.0     44.0    955.4    106.5  2.42x
+            64     87.0     70.7   1806.3    363.5  5.14x
+           128    107.5     97.3   3584.0    676.4  6.95x
+           256    139.3    158.7   7135.2   1330.2  8.38x
+
+=== done at 2026-12-01 12:42:09 UTC ===

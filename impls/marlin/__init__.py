@@ -1,4 +1,4 @@
-"""Marlin INT4 x FP16 GEMM, through vLLM's ops (checked against vLLM 0.21.0 source).
+"""Marlin INT4 x FP16 GEMM, through vLLM's ops (checked against vLLM 0.34.0 source).
 
 What vLLM's Marlin accepts (vllm/model_executor/layers/quantization/utils/marlin_utils.py,
 query_marlin_supported_quant_types):
@@ -23,16 +23,24 @@ The steps follow vLLM's production loading path
 (vllm/model_executor/kernels/linear/mixed_precision/marlin.py,
 MarlinLinearKernel.process_weights_after_loading) and its matmul call
 (apply_gptq_marlin_linear in marlin_utils.py).
+
+vLLM 0.34 API (changed since 0.21): activation reordering (act_order) is gone, so
+gptq_marlin_repack takes no `perm` and marlin_gemm takes no g_idx / g_idx_sort /
+is_k_full; the empty-tensor helper is marlin_make_empty (was marlin_make_empty_g_idx).
+vLLM also zero-pads shapes Marlin cannot tile (marlin_padded_nk); ours never need it
+(every N % 64 == 0, K % 128 == 0, and the group size divides K), which prepare() checks.
 """
 
 import numpy
 import torch
 from vllm import _custom_ops as ops
 from vllm.model_executor.layers.quantization.utils.marlin_utils import (
+    MARLIN_MAX_BLOCKS_PER_SM,
     USE_FP32_REDUCE_DEFAULT,
     get_scale_perms,
-    marlin_make_empty_g_idx,
+    marlin_make_empty,
     marlin_make_workspace_new,
+    marlin_padded_nk,
     marlin_permute_scales,
     marlin_zero_points,
     verify_marlin_supported,
@@ -76,6 +84,9 @@ def prepare(weights: torch.Tensor, scales: torch.Tensor, zeros: torch.Tensor,
         verify_marlin_supports_shape(N, K, K, group_size)
     except ValueError as e:
         raise NotImplementedError(f"Marlin: {e}") from e
+    # vLLM would zero-pad a shape that does not tile; we only time unpadded ones.
+    if marlin_padded_nk(N, K, group_size) != (N, K):
+        raise NotImplementedError(f"Marlin: K={K}, N={N}, G={group_size} needs padding")
 
     # 1. GPTQ packing: 8 consecutive K-rows of 4-bit values into one int32,
     #    giving [K/8, N]. This is the on-disk format of GPTQ checkpoints and the
@@ -86,10 +97,9 @@ def prepare(weights: torch.Tensor, scales: torch.Tensor, zeros: torch.Tensor,
     # 2. Marlin repack (GPU op). Rearranges the weights into 16x64 tiles in the
     #    order the kernel's tensor-core MMA instructions consume them, so each
     #    warp loads its fragment with wide, contiguous reads. Output [K/16, N*16/8]
-    #    int32. perm is empty because we use no activation reordering (act_order).
-    empty = marlin_make_empty_g_idx(device)
-    q_marlin = ops.gptq_marlin_repack(q_gptq.contiguous(), perm=empty,
-                                      size_k=K, size_n=N, num_bits=NUM_BITS)
+    #    int32.
+    q_marlin = ops.gptq_marlin_repack(q_gptq.contiguous(), size_k=K, size_n=N,
+                                      num_bits=NUM_BITS)
 
     # 3. Scales permuted to match the tile layout (same shape [K/G, N]).
     s_marlin = marlin_permute_scales(scales.contiguous(), size_k=K, size_n=N,
@@ -100,7 +110,7 @@ def prepare(weights: torch.Tensor, scales: torch.Tensor, zeros: torch.Tensor,
     #    along N, giving [K/G, N/8].
     num_groups = K // group_size
     if symmetric:
-        zp_marlin = empty
+        zp_marlin = marlin_make_empty(device)   # what vLLM passes when there is no zp
     else:
         zp_marlin = marlin_zero_points(zeros.to(torch.int32), size_k=num_groups,
                                        size_n=N, num_bits=NUM_BITS).to(device)
@@ -108,10 +118,11 @@ def prepare(weights: torch.Tensor, scales: torch.Tensor, zeros: torch.Tensor,
     _state.update(
         K=K, N=N, group_size=group_size, wtype=wtype, symmetric=symmetric,
         q=q_marlin, s=s_marlin, zp=zp_marlin,
-        g_idx=empty, g_idx_sort=empty,          # no act_order
-        # Scratch space for the kernel's cross-threadblock reduction locks;
-        # one int per threadblock, allocated once (as vLLM does per layer).
-        workspace=marlin_make_workspace_new(device),
+        # Scratch space for the kernel's cross-threadblock reduction locks:
+        # one int per threadblock slot, allocated once, sized like vLLM's
+        # get_marlin_workspace (SMs x MARLIN_MAX_BLOCKS_PER_SM). Marlin resets
+        # the locks after each call, so back-to-back calls can reuse it.
+        workspace=marlin_make_workspace_new(device, MARLIN_MAX_BLOCKS_PER_SM),
     )
 
 
@@ -121,17 +132,15 @@ def run(x: torch.Tensor) -> torch.Tensor:
     """y [M, N] FP16 = x [M, K] FP16 @ dequant(W). The only timed call.
 
     Same marlin_gemm call and defaults as vLLM's apply_gptq_marlin_linear:
-    no bias, no activation quantization, is_k_full (no act_order and no tensor
-    parallelism), atomic-add reduction off (vLLM's default unless
-    VLLM_MARLIN_USE_ATOMIC_ADD=1), FP32 reduction on. We call the op directly
-    to skip that wrapper's per-call Python checks.
+    no bias, no activation quantization, atomic-add reduction off (vLLM's
+    default unless VLLM_MARLIN_USE_ATOMIC_ADD=1), FP32 reduction on. We call
+    the op directly to skip that wrapper's per-call Python work.
     """
     st = _state
     return ops.marlin_gemm(
-        x, None, st["q"], None, st["s"], None, None, st["zp"],
-        st["g_idx"], st["g_idx_sort"], st["workspace"], st["wtype"],
+        x, None, st["q"], None, st["s"], None, st["zp"], st["workspace"], st["wtype"],
         size_m=x.shape[0], size_n=st["N"], size_k=st["K"],
-        is_k_full=True, use_atomic_add=False,
+        use_atomic_add=False,
         use_fp32_reduce=USE_FP32_REDUCE_DEFAULT, is_zp_float=False,
     )
 

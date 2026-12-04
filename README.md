@@ -195,6 +195,43 @@ a correct result gets no speed number.
 
 ---
 
+## Running it on CARC from your own machine
+
+`carc/run_on_carc.sh` pushes the code to CARC, submits a Slurm job, waits for it, pulls
+`results/` back and draws the figures locally. CARC asks for Duo once per run; the script
+reuses a single SSH connection for every step.
+
+```bash
+export CARC_USER=<your NetID>
+carc/run_on_carc.sh all        # push to /scratch1/<NetID>, create the env if missing, run the full sweep
+carc/run_on_carc.sh setup      # only create/update the conda env (CPU Slurm job, no GPU)
+carc/run_on_carc.sh early      # quick check: early sweep on an A100 (~30 min)
+carc/run_on_carc.sh full       # final numbers: full sweep on an A100 (up to 4 h)
+carc/run_on_carc.sh split      # same sweep as 3 shorter A100 jobs (one per group size): queue sooner
+carc/run_on_carc.sh tests      # GPU correctness tests only, on an A40 (debug queue, minutes)
+carc/run_on_carc.sh pull       # pull results again (e.g. after NO_WAIT=1 or Ctrl-C)
+carc/run_on_carc.sh status     # your jobs in the queue
+```
+
+Code goes to `/scratch1/<NetID>/int4-kernel-study`, the conda environment to
+`/scratch1/<NetID>/int4-env`. Jobs are charged to your first Slurm account containing
+`molisch` (set `CARC_ACCOUNT=<account>` or `CARC_ACCOUNT_MATCH=<text>` to change that).
+
+Every benchmark job runs the GPU tests first and stops if any fail. Results land in
+`results/`:
+
+| file | what it is |
+|---|---|
+| `full_<job>.csv`, `early_<job>.csv` | raw measurements, one row per (impl, layer, M, G) |
+| `*_<job>.log` | the job log |
+| `report_<csv>/tables.md` | latency, speedup and %-of-peak tables, correctness, caveats |
+| `report_<csv>/*.png` | latency, speedup, bandwidth, roofline, group-size and kernel-progression figures |
+
+To regenerate the tables and figures from any CSV: `python3 -m analysis.report results/<file>.csv`
+(needs only `pyyaml` and `matplotlib`, no GPU).
+
+---
+
 ## How to reproduce
 
 The project runs on the USC CARC Discovery cluster (Slurm). Cluster-specific files
