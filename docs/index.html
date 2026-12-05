@@ -35,6 +35,7 @@
     <a href="#method">Method</a>
     <a href="#results">Results</a>
     <a href="#details">Details</a>
+    <a href="#accuracy">Accuracy</a>
     <a href="#lessons">Lessons</a>
     <a href="#reproduce">Reproduce</a>
     <a href="#cite">Cite</a>
@@ -211,6 +212,8 @@
         <li>It passes if its error is at most 2× that of cuBLAS in the same precision (FP16 or BF16).</li>
         <li>No speed number is reported for a failing kernel. 283 automated tests; all 1,080
           measurements (4 layers × 9 batch sizes × 3 group sizes × 10 kernels) passed.</li>
+        <li>Also checked on real Llama-3-8B weights: all 1,944 checks passed
+          (see <a href="#accuracy">Accuracy</a>).</li>
       </ul>
     </div>
   </div>
@@ -391,6 +394,27 @@
     </div>
   </div>
 
+  <h3>CUDA v1 vs v2 vs v2 tuned, across batch sizes</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th class="num">Tokens at once</th><th class="num">CUDA v1</th><th class="num">CUDA v2</th><th class="num">CUDA v2 tuned</th><th>Fastest of the three</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td class="num good">1.83×</td><td class="num">1.77×</td><td class="num">1.41×</td><td>v1 (v2 about 3% slower)</td></tr>
+        <tr><td class="num">2</td><td class="num">1.05×</td><td class="num good">1.79×</td><td class="num">1.39×</td><td>v2, 1.7× faster than v1</td></tr>
+        <tr><td class="num">4</td><td class="num">0.62×</td><td class="num good">1.76×</td><td class="num">1.31×</td><td>v2, 2.8× faster than v1</td></tr>
+        <tr><td class="num">8</td><td class="num">0.34×</td><td class="num good">1.68×</td><td class="num">1.54×</td><td>v2, 4.9× faster than v1</td></tr>
+        <tr><td class="num">16</td><td class="num">0.19×</td><td class="num good">1.39×</td><td class="num">1.30×</td><td>v2, 7.3× faster than v1</td></tr>
+        <tr><td class="num">32</td><td class="num">0.10×</td><td class="num good">0.85×</td><td class="num">0.61×</td><td>v2, 8.5× faster than v1</td></tr>
+        <tr><td class="num">64</td><td class="num">0.05×</td><td class="num">0.25×</td><td class="num good">0.53×</td><td>v2 tuned, 11× faster than v1</td></tr>
+        <tr><td class="num">128</td><td class="num">0.03×</td><td class="num">0.15×</td><td class="num good">0.37×</td><td>v2 tuned, 12× faster than v1</td></tr>
+        <tr><td class="num">256</td><td class="num">0.02×</td><td class="num">0.11×</td><td class="num good">0.37×</td><td>v2 tuned, 18× faster than v1</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Speedup over cuBLAS FP16 (above 1× = faster than cuBLAS), geometric mean over the four
+  layers, group size 128. v1 is the specialist for a single token; v2's tensor cores win from 2 tokens on,
+  and v2 tuned's shared-memory reuse wins from 64 tokens. Over all batch sizes, v1 → v2 tuned is 4.6× faster.</p>
+
   <h3>How much of the memory speed each kernel uses</h3>
   <div class="tabs" role="tablist" data-figure="pct_peak">
     <button class="tab" role="tab" data-g="128" aria-selected="true">Group size 128</button>
@@ -406,6 +430,54 @@
     and keeping every SM busy become the limit instead. They still read so much less that the good ones
     finish first.</figcaption>
   </figure>
+</section>
+
+<!-- ================================================================ accuracy -->
+<section id="accuracy">
+  <h2>Accuracy on real Llama-3-8B weights</h2>
+  <p>Speed tests use random weights, so we also checked accuracy on the real weights of Llama-3-8B
+  (decoder layers 0 and 4; layer 0 has the largest outlier weights).</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>1. What 4-bit rounding costs</h3>
+      <p class="small">Output error of plain round-to-nearest 4-bit against the original 16-bit weights
+      (no kernel involved):</p>
+      <ul class="clean small">
+        <li>Group size 128: <strong>11.3–14.9%</strong></li>
+        <li>Group size 64: 10.4–13.2%</li>
+        <li>Group size 32: 9.5–11.6%</li>
+      </ul>
+      <p class="small muted">Worst case: layer 0 attn_qkv (outliers). Smaller groups are more accurate,
+      and for good kernels almost free in speed.</p>
+    </div>
+    <div class="card">
+      <h3>2. Do the kernels compute it correctly?</h3>
+      <p class="small">Every kernel ran on the real 4-bit weights: 2 layers × 3 group sizes × 4 shapes ×
+      9 batch sizes = 216 checks per kernel.</p>
+      <p class="small"><strong>All 1,944 checks passed</strong> (7 four-bit kernels and the 2 cuBLAS
+      baselines). The kernels add only about <strong>0.02%</strong> error on top of the 10–15% that 4-bit
+      rounding costs.</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Kernel</th><th>Precision</th><th class="num">Typical error</th><th class="num">Average vs cuBLAS</th><th class="num">Worst case vs cuBLAS</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr class="ours"><td>Our CUDA v1</td><td>FP16</td><td class="num">0.02%</td><td class="num">0.83</td><td class="num">1.00</td><td class="good">216/216 pass</td></tr>
+        <tr class="ours"><td>Our CUDA v2 (tuned)</td><td>FP16</td><td class="num">0.02%</td><td class="num">0.83</td><td class="num">1.01</td><td class="good">216/216 pass</td></tr>
+        <tr class="ours"><td>Our Triton v1</td><td>FP16</td><td class="num">0.02%</td><td class="num">0.83</td><td class="num">1.02</td><td class="good">216/216 pass</td></tr>
+        <tr class="ours"><td>Our Triton v2</td><td>FP16</td><td class="num">0.02%</td><td class="num">0.83</td><td class="num">1.01</td><td class="good">216/216 pass</td></tr>
+        <tr class="ours"><td>Our Triton v2 tuned</td><td>FP16</td><td class="num">0.02%</td><td class="num">0.83</td><td class="num">1.01</td><td class="good">216/216 pass</td></tr>
+        <tr><td>Marlin</td><td>FP16</td><td class="num">0.02%</td><td class="num">0.83</td><td class="num">1.00</td><td class="good">216/216 pass</td></tr>
+        <tr><td>TorchAO</td><td>BF16</td><td class="num">0.3%</td><td class="num">0.92</td><td class="num">1.41</td><td class="good">216/216 pass</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Each kernel's error divided by cuBLAS's error in the same precision: 1.0 = as accurate
+  as cuBLAS, below 1.0 = slightly more accurate, 2.0 = pass limit. TorchAO computes in BF16, which keeps
+  fewer digits than FP16, so its error is about 10× larger but still well within the limit. CARC jobs
+  15251501 and 15619906 (CUDA v2).</p>
 </section>
 
 <!-- ================================================================ lessons -->
@@ -440,7 +512,7 @@
   <h3>Limitations and future work</h3>
   <ul class="clean">
     <li>A layer-level study on one GPU: we time individual matrix multiplies, not a full model's tokens per second.</li>
-    <li>Speed tests use random weights. On real Llama-3-8B weights, plain round-to-nearest 4-bit gives about 10–15% output error (CPU check); running every kernel on real weights is still pending.</li>
+    <li>Speed tests use random weights; accuracy was checked on 2 of Llama-3-8B's 32 layers with plain round-to-nearest 4-bit. GPTQ or AWQ would lower the 10–15% rounding error with the same kernels.</li>
     <li>GPU performance counters are not available to users on our cluster, so Nsight Compute profiling was replaced by counter-free evidence (compiler register/spill counts, tile sweeps, roofline).</li>
     <li>Next: pick the best split per layer in CUDA v2 tuned (worth 1.23× at one token), then test the kernels inside a real model server.</li>
   </ul>

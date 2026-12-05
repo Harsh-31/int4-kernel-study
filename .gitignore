@@ -44,3 +44,6 @@ core.*
 # Nsight Compute reports (large binaries)
 *.ncu-rep
 results/.last_job
+
+# Overleaf upload bundle (rebuilt from report/ on demand)
+report/report_overleaf.zip

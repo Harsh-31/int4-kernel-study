@@ -79,10 +79,57 @@ speedup over cuBLAS FP16.
   latencies by up to 1.65×, because dirty cache lines were written back inside the
   timed region. The harness now flushes by *reading* (see `analysis/flush_experiment.py`).
 
+**Our CUDA kernels v1, v2 and v2 tuned across batch sizes** (CUDA v2: jobs 15191045 and
+15254708 tuned). Speedup over cuBLAS FP16, geometric mean over the 4 layers, group size 128:
+
+| Tokens at once | CUDA v1 | CUDA v2 | CUDA v2 tuned | Fastest of the three |
+|---|---|---|---|---|
+| 1 | **1.83×** | 1.77× | 1.41× | v1 (v2 about 3% slower) |
+| 2 | 1.05× | **1.79×** | 1.39× | v2, 1.7× faster than v1 |
+| 4 | 0.62× | **1.76×** | 1.31× | v2, 2.8× faster than v1 |
+| 8 | 0.34× | **1.68×** | 1.54× | v2, 4.9× faster than v1 |
+| 16 | 0.19× | **1.39×** | 1.30× | v2, 7.3× faster than v1 |
+| 32 | 0.10× | **0.85×** | 0.61× | v2, 8.5× faster than v1 |
+| 64 | 0.05× | 0.25× | **0.53×** | v2 tuned, 11× faster than v1 |
+| 128 | 0.03× | 0.15× | **0.37×** | v2 tuned, 12× faster than v1 |
+| 256 | 0.02× | 0.11× | **0.37×** | v2 tuned, 18× faster than v1 |
+
+v1 is the specialist for a single token. v2's tensor cores win from 2 tokens on, and v2
+tuned's shared-memory reuse wins from 64 tokens. Over all batch sizes, v1 → v2 tuned is
+4.6× faster.
+
+**Accuracy on real Llama-3-8B weights** (decoder layers 0 and 4; CARC jobs 15251501 and
+15619906). Speed tests use random weights, so accuracy was also checked on real weights:
+
+- **4-bit rounding itself** (round-to-nearest, no kernel involved) changes a layer's
+  output by 11.3–14.9% at group size 128, 10.4–13.2% at 64 and 9.5–11.6% at 32. The worst
+  case is layer 0 attn_qkv, which has outlier weights.
+- **The kernels** were run on the real 4-bit weights: 2 layers × 3 group sizes × 4 shapes ×
+  9 batch sizes = 216 checks per kernel. **All 1,944 checks passed** (7 four-bit kernels
+  and the 2 cuBLAS baselines). The kernels add only about 0.02% error on top of the 10–15%
+  that 4-bit rounding costs.
+
+| Kernel | Precision | Typical error | Average vs cuBLAS | Worst case vs cuBLAS | Result |
+|---|---|---|---|---|---|
+| Our CUDA v1 | FP16 | 0.02% | 0.83 | 1.00 | 216/216 pass |
+| Our CUDA v2 (tuned) | FP16 | 0.02% | 0.83 | 1.01 | 216/216 pass |
+| Our Triton v1 | FP16 | 0.02% | 0.83 | 1.02 | 216/216 pass |
+| Our Triton v2 | FP16 | 0.02% | 0.83 | 1.01 | 216/216 pass |
+| Our Triton v2 tuned | FP16 | 0.02% | 0.83 | 1.01 | 216/216 pass |
+| Marlin | FP16 | 0.02% | 0.83 | 1.00 | 216/216 pass |
+| TorchAO | BF16 | 0.3% | 0.92 | 1.41 | 216/216 pass |
+
+Each kernel's error is divided by cuBLAS's error in the same precision: 1.0 = as accurate
+as cuBLAS, below 1.0 = slightly more accurate, 2.0 = pass limit. TorchAO computes in BF16,
+which keeps fewer digits than FP16, so its error is larger but well within the limit.
+
 All figures (speedup, % of peak bandwidth and roofline, for each group size) and the
 tables behind them are in
-[`analysis/figures/nvidia-a100-80gb-pcie_2026-11-29T114023+0000/`](analysis/figures/nvidia-a100-80gb-pcie_2026-11-29T114023+0000/).
-The slides are in `presentation/INT4_Kernel_Study_v4.pptx`.
+[`analysis/figures/nvidia-a100-80gb-pcie_2026-11-29T114023+0000/`](analysis/figures/nvidia-a100-80gb-pcie_2026-11-29T114023+0000/);
+the CUDA v1/v2 comparison is in
+[`analysis/figures/cuda_v2_compare/`](analysis/figures/cuda_v2_compare/).
+The final slides are `presentation/EE-451 Project Presentation.pptx`, and the report (LaTeX,
+two-column ICML style) is in [`report/`](report/).
 
 ---
 
@@ -98,6 +145,7 @@ The slides are in `presentation/INT4_Kernel_Study_v4.pptx`.
 | `impls/triton_kernel_v2` | **Ours**, Triton v2 | INT4 | FP16 | v1 + split-K, to keep all SMs busy |
 | `impls/triton_kernel_v2_tuned` | **Ours**, Triton v2 tuned | INT4 | FP16 | v2 with tile settings from an A100 sweep (`analysis/triton_inspect.py`) |
 | `impls/cuda_kernel` | **Ours**, CUDA v1 (`int4_kernel.cu`) | INT4 | FP16 (FP32 accumulate) | One warp per output column, 16-byte coalesced loads, CUDA cores; built as a batch-1 decode kernel |
+| `impls/cuda_kernel_v2` | **Ours**, CUDA v2 / v2 tuned (`int4_mma_kernel.cu`) | INT4 | FP16 (FP32 accumulate) | Tensor cores (`mma.sync`), conversion-free 4-bit unpacking, in-block split-K (WK); v2 tuned adds shared-memory input reuse for larger batches |
 | `impls/bitblas` | BitBLAS | — | — | **Excluded**: BitBLAS 0.1.0 needs the CUDA 12 runtime and our environment is CUDA 13. Kept for reference only, never run. |
 
 Every folder exposes the same interface, so the harness can loop over all of them:
@@ -190,7 +238,8 @@ a correct result gets no speed number.
 │   ├── env_setup.sh          # creates / activates the conda environment on USC CARC
 │   └── jobs/                 # Slurm job scripts (all GPU work runs through these)
 ├── results/                  # raw result CSVs and job logs (never edited by hand)
-└── presentation/             # slide decks
+├── presentation/             # slide decks (final: EE-451 Project Presentation.pptx)
+└── report/                   # final report (LaTeX, two-column ICML style)
 ```
 
 ---
@@ -305,19 +354,20 @@ This writes `speedup_G*.png`, `pct_peak_G*.png`, `roofline_G*.png` and `table_G*
 These check accuracy on the real Llama-3-8B weights. They are never used for speed.
 
 ```bash
-huggingface-cli login                           # needs Meta's license accepted on Hugging Face
+hf auth login                                   # needs Meta's license accepted on Hugging Face
 python -m analysis.real_weight_error            # part A (CPU)
-python run_real_weight_check.py                 # part B (GPU, inside a Slurm job)
+sbatch carc/jobs/real_weight_check.sh           # part B (GPU): runs run_real_weight_check.py
 ```
 
 - **Part A** measures the output error of 4-bit vs the original 16-bit weights, for every
   scheme and group size. It downloads only the needed decoder layers into `models/`.
 - **Part B** checks every kernel's correctness on the real weights. It reads the cached
-  layer files and never downloads.
+  layer files and never downloads, so copy `models/llama3-8b_layer*.safetensors` to the
+  GPU machine first. `INT4_IMPLS="cuda_kernel_v2" sbatch carc/jobs/real_weight_check.sh`
+  checks only the kernels you name.
 
 Weights stay out of git: `models/` and `*.safetensors` are in `.gitignore`.
-Status: the code is ready, but the checks have not been run yet, because access to the
-gated model is pending.
+Results: see [Key results](#key-results).
 
 ---
 
@@ -329,6 +379,12 @@ gated model is pending.
 | `results/full_bench_14591907.log` | Its log: GPU info, 263 passing tests, measured peak bandwidth |
 | `results/nvidia-a100-80gb-pcie_2026-11-24T063936+0000.csv` | Early benchmark (M = 1/16/64, G = 128) |
 | `results/early_bench_14480484.log` | Its log |
+| `results/cuda_v2_15191045*.csv`, `results/cuda_v2_bench_15191045.log` | CUDA v2 benchmark (with cuBLAS baselines) |
+| `results/cuda_v2_15254708*.csv`, `results/cuda_v2_bench_15254708.log` | CUDA v2 tuned benchmark |
+| `results/cuda_v2_sweep_15254708.csv` | CUDA v2 split (WK) sweep |
+| `results/real_weight_error_2026-12-02T030715+0000.csv` | Real weights, part A: error of 4-bit rounding |
+| `results/real_weight_check_nvidia-a100-80gb-pcie_2026-12-03T143518+0000.csv`, `results/real_weight_check_15251501.log` | Real weights, part B: every kernel except CUDA v2 (1,728 checks) |
+| `results/real_weight_check_nvidia-a100-80gb-pcie_2026-12-05T115935+0000.csv`, `results/real_weight_check_15619906.log` | Real weights, part B: CUDA v2 tuned (216 checks) |
 
 CSV columns: `impl, layer, K, N, M, group_size, latency_us, bandwidth_gbs, pct_peak,
 speedup_vs_fp16, speedup_vs_bf16, correct, compute_dtype, gpu, timestamp`.
@@ -349,7 +405,8 @@ reported. `analysis/plots.py` refuses them.
 - **TorchAO's accuracy is BF16-level.** BF16 has 8 significant bits, FP16 has 11, so
   TorchAO is judged against cuBLAS BF16, not FP16.
 - **Speed tests use random weights.** Speed depends only on the shapes. Accuracy on real
-  weights is the separate, optional check above.
+  weights is a separate check, on 2 of Llama-3-8B's 32 decoder layers, with plain
+  round-to-nearest 4-bit (GPTQ or AWQ would lower the rounding error with the same kernels).
 - **No Nsight Compute counters.** CARC blocks GPU performance counters for normal users
   (`ERR_NVGPUCTRPERM`). Our kernels are diagnosed with counter-free evidence instead:
   compiler register/spill counts, tile sweeps, and roofline and bandwidth analysis.

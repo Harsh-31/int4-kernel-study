@@ -47,7 +47,10 @@ Goal is a correct, well-explained study — NOT beating Marlin.
     layers via `common/real_weights.py` into `models/` (git-ignored; never commit weights).
   - Part B, `run_real_weight_check.py` (GPU, via a Slurm job): every kernel's correctness
     on real weights. Never downloads; needs the cached layer files.
-  - Status (2026-11-29): code ready, not yet run (waiting for model access).
+  - Status (2026-12-05): done, on decoder layers 0 and 4. Part A: RTN output error 11.3-14.9% (G=128),
+    10.4-13.2% (G=64), 9.5-11.6% (G=32); `results/real_weight_error_2026-12-02T030715+0000.csv`.
+    Part B: all 1,944 checks pass (9 implementations x 216); FP16 INT4 kernels ~0.02% error, TorchAO
+    ~0.3% (BF16). CARC jobs 15251501 (all but CUDA v2) and 15619906 (`INT4_IMPLS=cuda_kernel_v2`).
 - Quantization scheme: **symmetric** by default (`quant_scheme` in `config/workloads.yaml`):
   w = (q - 8) * s, q in 0..15, one FP16 scale per group. Asymmetric (integer zero points)
   remains available.
@@ -127,7 +130,8 @@ int4-kernel-study/
 │   ├── triton_kernel/        # our Triton kernel
 │   ├── triton_kernel_v2/     # our Triton kernel, v1 + split-K
 │   ├── triton_kernel_v2_tuned/ # v2 with tile settings from the A100 sweep
-│   └── cuda_kernel/          # our CUDA kernel
+│   ├── cuda_kernel/          # our CUDA kernel v1 (warp per column, CUDA cores)
+│   └── cuda_kernel_v2/       # our CUDA kernel v2 (tensor cores; current code = v2 tuned)
 ├── carc/
 │   ├── env_setup.sh          # conda environment + module loads
 │   ├── run_on_carc.sh        # run FROM YOUR MACHINE: push, sbatch, wait, pull results, plot
@@ -137,7 +141,8 @@ int4-kernel-study/
 ├── analysis/                 # plots.py (figures + tables), report.py, real_weight_error.py,
 │   │                         # triton_inspect.py, flush_experiment.py, ncu tools
 │   └── figures/<csv name>/   # output of analysis/plots.py
-├── presentation/             # slide decks (final: INT4_Kernel_Study_v4.pptx)
+├── presentation/             # slide decks (final: EE-451 Project Presentation.pptx)
+├── report/                   # final report: LaTeX, two-column ICML style (main.tex)
 └── models/                   # cached real weights (git-ignored, never committed)
 ```
 
