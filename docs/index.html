@@ -34,7 +34,7 @@
     <a href="#kernels">Kernels</a>
     <a href="#method">Method</a>
     <a href="#results">Results</a>
-    <a href="#analysis">Analysis</a>
+    <a href="#details">Details</a>
     <a href="#lessons">Lessons</a>
     <a href="#reproduce">Reproduce</a>
     <a href="#cite">Cite</a>
@@ -51,15 +51,15 @@
     most of its time <em>reading weights from memory</em>, not computing. Storing weights in
     4 bits instead of 16 cuts that reading by about 4×. We measured how much of that gain real
     kernels deliver on an A100. We compared two existing 4-bit kernels (Marlin, TorchAO) and
-    our own Triton and CUDA kernels against 16-bit cuBLAS, on the exact layer shapes of
-    Llama-3-8B, and explained the results with bandwidth and roofline analysis.
+    six kernels of our own (three in Triton, three in CUDA) against 16-bit cuBLAS, on the exact
+    layer shapes of Llama-3-8B, and explained the results with bandwidth and roofline analysis.
   </div>
 
   <div class="stats">
     <div class="stat"><div class="num">3.1×</div><div class="lbl">best 4-bit speedup over cuBLAS<br>(Marlin, 1 token)</div></div>
-    <div class="stat"><div class="num">2.2×</div><div class="lbl">best speedup of our CUDA kernel<br>(1 token)</div></div>
-    <div class="stat"><div class="num">2.8×</div><div class="lbl">gain from split-K in our<br>Triton kernel</div></div>
-    <div class="stat"><div class="num">864</div><div class="lbl">measurements, every one<br>checked for correctness</div></div>
+    <div class="stat"><div class="num">2.0×</div><div class="lbl">tokens/s for one user with our<br>CUDA v1 (201 vs 101)</div></div>
+    <div class="stat"><div class="num">4.6×</div><div class="lbl">CUDA v1 → v2 tuned,<br>over all batch sizes</div></div>
+    <div class="stat"><div class="num">1,080</div><div class="lbl">measurements, every one<br>checked for correctness</div></div>
   </div>
 </section>
 
@@ -94,6 +94,9 @@
   busy, it will be up to ~4× faster than cuBLAS for one token at a time. As more tokens are
   processed together, each weight is reused, arithmetic becomes the limit, and the gain
   should shrink.</p>
+  <p><strong>Outcome:</strong> partly confirmed. 4-bit is 1.5–3.1× faster for one token, not 4×, because
+  every kernel also pays a fixed cost of about 8–11 µs that fewer bytes cannot remove, and the gain
+  shrinks with batch size as predicted (see <a href="#results">Results</a>).</p>
 
   <h3>Why this is a parallel-computing problem</h3>
   <ul class="clean">
@@ -119,7 +122,8 @@
         <tr><td>Marlin</td><td>Research (PPoPP 2025), used in vLLM</td><td>4-bit</td><td>yes</td><td>Called through vLLM 0.21.0's ops</td></tr>
         <tr><td>TorchAO</td><td>PyTorch team</td><td>4-bit</td><td>yes</td><td>BF16 kernel (tinygemm), timed as kernel only*</td></tr>
         <tr class="ours"><td>Our Triton kernel</td><td>Us</td><td>4-bit</td><td>yes</td><td>3 versions: v1, v2 (+ split-K), v2 tuned</td></tr>
-        <tr class="ours"><td>Our CUDA kernel</td><td>Us</td><td>4-bit</td><td>no</td><td>Warp-per-column decode kernel</td></tr>
+        <tr class="ours"><td>Our CUDA kernel v1</td><td>Us</td><td>4-bit</td><td>no</td><td>Warp-per-column decode kernel</td></tr>
+        <tr class="ours"><td>Our CUDA kernel v2, v2 tuned</td><td>Us</td><td>4-bit</td><td>yes</td><td>v2: tensor cores; v2 tuned: + inputs in shared memory, flexible split</td></tr>
       </tbody>
     </table>
   </div>
@@ -128,7 +132,7 @@
 
   <div class="grid2">
     <div class="card">
-      <h3>Our CUDA kernel: one warp per output column</h3>
+      <h3>Our CUDA kernel (v1): one warp per output column</h3>
       <p class="small muted" style="margin-bottom:4px">One column of weights, stored together in memory:</p>
       <div class="warp" aria-hidden="true">
         <span>T0</span><span>T1</span><span>T2</span><span>…</span><span>T31</span><span class="next">T0</span><span class="next">T1</span><span class="next">…</span>
@@ -140,7 +144,8 @@
         <li>The 32 partial sums are combined with warp shuffles → one output.</li>
       </ol>
       <p class="small">8 warps per block gives at least 512 blocks, enough for all 108 SMs.
-      It uses ordinary CUDA cores, not tensor cores.</p>
+      It uses ordinary CUDA cores, not tensor cores. CUDA v2 moves the multiply onto tensor
+      cores, and v2 tuned also shares the inputs through shared memory, for larger batches.</p>
     </div>
     <div class="card">
       <h3>Our Triton kernel: keeping every SM busy</h3>
@@ -199,8 +204,8 @@
       <ul class="clean small">
         <li>Every kernel is checked against an FP32 reference built from its own packed weights.</li>
         <li>It passes if its error is at most 2× that of cuBLAS in the same precision (FP16 or BF16).</li>
-        <li>No speed number is reported for a failing kernel. 263 automated tests; all 864
-          measurements passed.</li>
+        <li>No speed number is reported for a failing kernel. 283 automated tests; all 1,080
+          measurements (4 layers × 9 batch sizes × 3 group sizes × 10 kernels) passed.</li>
       </ul>
     </div>
   </div>
@@ -209,10 +214,106 @@
 <!-- ================================================================ results -->
 <section id="results">
   <h2>Results</h2>
+  <p>Group size 128 unless stated. Every number comes from the A100 benchmark runs (CARC jobs 14591907,
+  15191045 for CUDA v2 and 15254708 for CUDA v2 tuned); speedups are against cuBLAS FP16. Click any
+  figure to open it full size.</p>
 
-  <h3>1. 4-bit wins for one token, less so for many</h3>
-  <p>Speedup over cuBLAS FP16 for every kernel, layer and batch size. Higher is faster; the grey
-  line is "same speed as cuBLAS", the dotted line is the best 4-bit could possibly do.</p>
+  <h3>1. Bigger layers get closer to the 4× limit</h3>
+  <figure>
+    <a class="frame" href="assets/figures/result1_layer_size.png" target="_blank" rel="noopener">
+      <img src="assets/figures/result1_layer_size.png" alt="Left: time at one token against megabytes read per layer, with a fitted line per kernel. Right: speedup over cuBLAS FP16 at one token for each layer, ordered by size">
+    </a>
+    <figcaption>Left: at one token, every kernel's time is a <strong>fixed cost of about 8–11 µs</strong>
+    plus the bytes it reads divided by its reading speed. Marlin reads 4-bit weights about as fast as
+    cuBLAS reads 16-bit ones (~1.55 TB/s); our CUDA v1 reads at ~1.0 TB/s. Right: 4-bit removes bytes,
+    not the fixed cost, so Marlin gains 1.5× on the smallest layer and 3.1× on the largest, close to the
+    3.9× ideal.</figcaption>
+  </figure>
+
+  <h3>2. The best kernel depends on the batch size</h3>
+  <figure>
+    <a class="frame" href="assets/figures/result2_best_kernel.png" target="_blank" rel="noopener">
+      <img src="assets/figures/result2_best_kernel.png" alt="Heatmap of speedup of one Llama-3-8B decoder block over cuBLAS FP16, one row per kernel and one column per batch size">
+    </a>
+    <figcaption>Speedup of one whole decoder block (all four layers). Blue = faster than cuBLAS FP16,
+    orange = slower; the outline marks where 4-bit wins. With 1–2 tokens almost every 4-bit kernel
+    wins. From 4 to 16 tokens Marlin is first and our CUDA v2 second (1.5–1.9×). From 32 tokens only
+    Marlin wins, and at 256 tokens 16-bit cuBLAS is best. There is no single best kernel.</figcaption>
+  </figure>
+
+  <h3>3. Group size is almost free</h3>
+  <figure>
+    <a class="frame" href="assets/figures/result3_group_size.png" target="_blank" rel="noopener">
+      <img src="assets/figures/result3_group_size.png" alt="Speedup of one decoder block against group size 128, 64 and 32, at 1 token and at 16 tokens">
+    </a>
+    <figcaption>Smaller groups mean more scale numbers to read, so the ideal speedup drops from 3.88× (group
+    size 128) to 3.55× (32). The good kernels barely move: Marlin −5%, our CUDA kernels ≤ 3%. Only the
+    Triton kernels lose about 15% and fall below cuBLAS at group size 32. A good kernel lets you choose the
+    group size for accuracy, not speed.</figcaption>
+  </figure>
+
+  <h3>4. Why: memory-bound vs compute-bound (roofline)</h3>
+  <div class="tabs" role="tablist" data-figure="roofline">
+    <button class="tab" role="tab" data-g="128" aria-selected="true">Group size 128</button>
+    <button class="tab" role="tab" data-g="64" aria-selected="false">Group size 64</button>
+    <button class="tab" role="tab" data-g="32" aria-selected="false">Group size 32</button>
+  </div>
+  <figure>
+    <a class="frame" id="fig-roofline-link" href="assets/figures/roofline_G128.png" target="_blank" rel="noopener">
+      <img id="fig-roofline" src="assets/figures/roofline_G128.png" alt="Roofline plot, one panel per kernel ranked by average speedup: achieved TFLOP/s against arithmetic intensity, group size 128">
+    </a>
+    <figcaption>One panel per kernel, ranked by average speedup over all layers and batch sizes. Left of
+    the ridge point (187 FLOP/byte, blue) work is limited by memory: fewer bytes win, which is why 4-bit
+    wins with few tokens. Right of it (orange) work is limited by math, and only kernels with tensor cores
+    climb above the 19.5 TFLOP/s line of the ordinary CUDA cores. cuBLAS sits on the memory roof, which shows
+    the timing is sound. Our CUDA v1 stays flat under the CUDA-core line (rank 9); CUDA v2 tuned uses tensor
+    cores and ranks 3rd, behind only Marlin and cuBLAS.</figcaption>
+  </figure>
+
+  <h3>5. How our kernels improved</h3>
+  <figure>
+    <a class="frame" href="assets/figures/result5_progression.png" target="_blank" rel="noopener">
+      <img src="assets/figures/result5_progression.png" alt="Latency on attn_out at one token for cuBLAS, Triton v1, v2, v2 tuned, CUDA v1, v2, v2 tuned and Marlin">
+    </a>
+    <figcaption>attn_out, one token. Triton v1 left 44 of 108 SMs idle (87 µs); split-K gave every SM work
+    and made it <strong>2.8× faster</strong>. Our hand-written CUDA v1 reached 17.4 µs, the same as Marlin
+    on this layer. CUDA v2 adds tensor cores and v2 tuned also keeps the inputs in shared memory. That does
+    not help for one token (v2 tuned is a little slower here), but at 64+ tokens v2 tuned is 2.3–3.6× faster
+    than v2. Averaged over every batch size, CUDA v1 → v2 tuned is <strong>4.6× faster</strong>
+    (0.18× → 0.85× of cuBLAS, from 9th to 3rd of 9).</figcaption>
+  </figure>
+
+  <h3>6. How finely to split the work</h3>
+  <figure>
+    <a class="frame" href="assets/figures/result6_split.png" target="_blank" rel="noopener">
+      <img src="assets/figures/result6_split.png" alt="Left: speedup over no split against the number of warps sharing one column, at one token. Right: speedup from the best split against batch size">
+    </a>
+    <figcaption>In CUDA v2, several warps can share one column of weights and split its long sum (WK = how
+    many). We measured every choice for every layer and batch size (116 runs). With 1–16 tokens the right
+    split is up to 2.7× faster (mlp_down, which is narrow and deep, gains the most); from 128 tokens there is
+    already enough work and no split is needed. Our automatic rule picked the best split in only 12 of 36
+    cases; using the measured best split per layer would make CUDA v2 tuned 1.23× faster at one token.</figcaption>
+  </figure>
+
+  <h3>What it means for a chatbot</h3>
+  <figure>
+    <a class="frame" href="assets/figures/tokens_per_s.png" target="_blank" rel="noopener">
+      <img src="assets/figures/tokens_per_s.png" alt="Tokens generated per second for one user with each kernel, linear layers of Llama-3-8B only">
+    </a>
+    <figcaption>Tokens per second for one user = 1 ÷ (32 decoder blocks × the time of their four linear
+    layers at one token); attention and the output layer are not included. Marlin 270 tokens/s (2.7×),
+    TorchAO* 237, our CUDA v1 201 (2.0×), v2 188, v2 tuned 145, against 101 for 16-bit cuBLAS, which is
+    already close to its 119 tokens/s limit. 4-bit raises that limit to 463 tokens/s.</figcaption>
+  </figure>
+</section>
+
+<!-- ================================================================ details -->
+<section id="details">
+  <h2>Detailed results</h2>
+
+  <h3>Speedup per layer and batch size</h3>
+  <p>Higher is faster; the grey line is "same speed as cuBLAS", the dotted line is the best 4-bit could
+  possibly do.</p>
   <div class="tabs" role="tablist" data-figure="speedup">
     <button class="tab" role="tab" data-g="128" aria-selected="true">Group size 128</button>
     <button class="tab" role="tab" data-g="64" aria-selected="false">Group size 64</button>
@@ -222,46 +323,47 @@
     <a class="frame" id="fig-speedup-link" href="assets/figures/speedup_G128.png" target="_blank" rel="noopener">
       <img id="fig-speedup" src="assets/figures/speedup_G128.png" alt="Speedup over cuBLAS FP16 against batch size, one panel per layer, group size 128">
     </a>
-    <figcaption>Click to open full size. With one token, Marlin reaches up to 3.1× and our CUDA
-    kernel 1.5–2.2×. As batch size grows every line eventually falls below 1; Marlin lasts the longest.</figcaption>
+    <figcaption>With one token, Marlin reaches up to 3.1× and our CUDA v1 1.5–2.2×. As the batch size grows
+    every line eventually falls below 1; Marlin lasts the longest, then our CUDA v2 kernels.</figcaption>
   </figure>
 
-  <h3>2. One token at a time (the chat case)</h3>
+  <h3>One token at a time (the chat case)</h3>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Layer</th><th class="num">cuBLAS FP16</th><th class="num">Marlin</th><th class="num">TorchAO*</th><th class="num">Our CUDA</th><th class="num">Our Triton (v2 tuned)</th></tr></thead>
+      <thead><tr><th>Layer</th><th class="num">cuBLAS FP16</th><th class="num">Marlin</th><th class="num">TorchAO*</th><th class="num">CUDA v1</th><th class="num">CUDA v2</th><th class="num">CUDA v2 tuned</th><th class="num">Triton v2 tuned</th></tr></thead>
       <tbody>
-        <tr><td>attn_qkv</td><td class="num">42.0</td><td class="num">18.4 (2.3×)</td><td class="num">19.5 (2.2×)</td><td class="num good">24.6 (1.7×)</td><td class="num">36.9 (1.1×)</td></tr>
-        <tr><td>attn_out</td><td class="num">26.6</td><td class="num">17.4 (1.5×)</td><td class="num">16.4 (1.6×)</td><td class="num good">17.4 (1.5×)</td><td class="num">29.7 (0.9×)</td></tr>
-        <tr><td>mlp_up</td><td class="num">157.7</td><td class="num">50.2 (3.1×)</td><td class="num">57.3 (2.8×)</td><td class="num good">70.7 (2.2×)</td><td class="num">137.2 (1.1×)</td></tr>
-        <tr><td>mlp_down</td><td class="num">84.0</td><td class="num">29.7 (2.8×)</td><td class="num">38.9 (2.2×)</td><td class="num good">43.0 (2.0×)</td><td class="num">68.6 (1.2×)</td></tr>
+        <tr><td>attn_qkv</td><td class="num">42.0</td><td class="num">18.4 (2.3×)</td><td class="num">19.5 (2.2×)</td><td class="num good">24.6 (1.7×)</td><td class="num">24.6 (1.7×)</td><td class="num">25.6 (1.6×)</td><td class="num">36.9 (1.1×)</td></tr>
+        <tr><td>attn_out</td><td class="num">26.6</td><td class="num">17.4 (1.5×)</td><td class="num">16.4 (1.6×)</td><td class="num good">17.4 (1.5×)</td><td class="num">18.4 (1.5×)</td><td class="num">21.5 (1.2×)</td><td class="num">29.7 (0.9×)</td></tr>
+        <tr><td>mlp_up</td><td class="num">157.7</td><td class="num">50.2 (3.1×)</td><td class="num">57.3 (2.8×)</td><td class="num good">70.7 (2.2×)</td><td class="num">77.8 (2.0×)</td><td class="num">101.4 (1.5×)</td><td class="num">137.2 (1.1×)</td></tr>
+        <tr><td>mlp_down</td><td class="num">84.0</td><td class="num">29.7 (2.8×)</td><td class="num">38.9 (2.2×)</td><td class="num good">43.0 (2.0×)</td><td class="num">45.1 (1.9×)</td><td class="num">67.6 (1.3×)</td><td class="num">68.6 (1.2×)</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="caption">Latency in µs, lower is better; (×) = speedup over cuBLAS FP16. Group size 128.
-  * TorchAO timed as kernel only. Our CUDA kernel ties Marlin on attn_out and is 1.5–1.9× faster
-  than our Triton kernel.</p>
+  <p class="caption">Latency in µs, lower is better; (×) = speedup over cuBLAS FP16 measured in the same job.
+  Group size 128. * TorchAO timed as kernel only. Our CUDA v1 ties Marlin on attn_out.</p>
 
-  <h3>3. How many tokens before 4-bit stops winning?</h3>
+  <h3>How many tokens before 4-bit stops winning?</h3>
   <div class="table-wrap">
     <table>
       <thead><tr><th>Kernel</th><th class="num">Speedup at 1 token</th><th>Still faster than cuBLAS up to</th><th>Tensor cores</th></tr></thead>
       <tbody>
         <tr><td>Marlin</td><td class="num">1.5–3.1×</td><td class="good">32–128 tokens</td><td>yes</td></tr>
         <tr><td>TorchAO*</td><td class="num">1.6–2.8×</td><td>4–8 tokens</td><td>yes</td></tr>
-        <tr class="ours"><td>Our Triton (v2 tuned)</td><td class="num">0.9–1.2×</td><td>8 tokens (never on attn_out)</td><td>yes</td></tr>
-        <tr class="ours"><td>Our CUDA</td><td class="num">1.5–2.2×</td><td>1–2 tokens</td><td>no</td></tr>
+        <tr class="ours"><td>Our CUDA v2</td><td class="num">1.5–2.0×</td><td>16 tokens (32 on mlp_up)</td><td>yes</td></tr>
+        <tr class="ours"><td>Our CUDA v2 tuned</td><td class="num">1.2–1.6×</td><td>16 tokens (32 on mlp_up)</td><td>yes</td></tr>
+        <tr class="ours"><td>Our Triton v2 tuned</td><td class="num">0.9–1.2×</td><td>8 tokens (never on attn_out)</td><td>yes</td></tr>
+        <tr class="ours"><td>Our CUDA v1</td><td class="num">1.5–2.2×</td><td>1–2 tokens</td><td>no</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="caption">Range over the 4 layers, group size 128. Fewer bytes helps most when few tokens
-  are processed together, as predicted. For Marlin, larger layers keep the advantage longer.</p>
+  <p class="caption">Range over the 4 layers, group size 128. Fewer bytes help most when few tokens are
+  processed together, as predicted; with more tokens, the kernels with tensor cores last longest.</p>
 
-  <h3>4. Why our CUDA kernel slows down with many tokens</h3>
+  <h3>Why our CUDA v1 slows down with many tokens</h3>
   <div class="grid2">
     <div class="table-wrap">
       <table>
-        <thead><tr><th class="num">Tokens at once</th><th class="num">Our CUDA (mlp_up)</th><th>vs cuBLAS</th></tr></thead>
+        <thead><tr><th class="num">Tokens at once</th><th class="num">CUDA v1 (mlp_up)</th><th>vs cuBLAS</th></tr></thead>
         <tbody>
           <tr><td class="num">1</td><td class="num">71 µs</td><td class="good">2.2× faster</td></tr>
           <tr><td class="num">2</td><td class="num">126 µs</td><td class="good">1.3× faster</td></tr>
@@ -276,16 +378,12 @@
         <li><strong>It re-reads the input for every column.</strong> With 64 tokens that is about
           15 GB of repeated reads, against only 58 MB of weights.</li>
         <li><strong>No tensor cores.</strong> cuBLAS and Marlin use them: about 16× more math
-          throughput than the ordinary FP32 cores our kernel uses.</li>
-        <li><em>Fix (future work):</em> reuse each input for many columns, then use tensor cores.</li>
+          throughput than the ordinary FP32 cores v1 uses.</li>
+        <li><strong>CUDA v2 fixes this:</strong> tensor cores, and in v2 tuned the inputs are shared
+          through shared memory, so it stays faster than cuBLAS up to 16 tokens.</li>
       </ul>
     </div>
   </div>
-</section>
-
-<!-- ================================================================ analysis -->
-<section id="analysis">
-  <h2>Bandwidth and roofline analysis</h2>
 
   <h3>How much of the memory speed each kernel uses</h3>
   <div class="tabs" role="tablist" data-figure="pct_peak">
@@ -295,33 +393,12 @@
   </div>
   <figure>
     <a class="frame" id="fig-pct_peak-link" href="assets/figures/pct_peak_G128.png" target="_blank" rel="noopener">
-      <img id="fig-pct_peak" src="assets/figures/pct_peak_G128.png" alt="Achieved memory bandwidth as percent of measured peak, per layer and batch size">
+      <img id="fig-pct_peak" src="assets/figures/pct_peak_G128.png" alt="Achieved memory bandwidth as percent of measured peak, per layer and batch size, group size 128">
     </a>
-    <figcaption>cuBLAS uses about 70–90% of the memory speed up to 64 tokens. The 4-bit kernels use
-    less of it, but read about 4× fewer bytes, so they still finish first.</figcaption>
+    <figcaption>Percent of the measured peak memory speed (1.67 TB/s). cuBLAS uses about 70–90% of it up to
+    64 tokens. The 4-bit kernels use less of it, but read about 4× fewer bytes, so the good ones still
+    finish first.</figcaption>
   </figure>
-
-  <h3>Roofline</h3>
-  <div class="tabs" role="tablist" data-figure="roofline">
-    <button class="tab" role="tab" data-g="128" aria-selected="true">Group size 128</button>
-    <button class="tab" role="tab" data-g="64" aria-selected="false">Group size 64</button>
-    <button class="tab" role="tab" data-g="32" aria-selected="false">Group size 32</button>
-  </div>
-  <figure>
-    <a class="frame" id="fig-roofline-link" href="assets/figures/roofline_G128.png" target="_blank" rel="noopener">
-      <img id="fig-roofline" src="assets/figures/roofline_G128.png" alt="Roofline plot, one panel per kernel: achieved TFLOP/s against arithmetic intensity">
-    </a>
-    <figcaption>The rising line is the memory limit (1668 GB/s); the flat dashed lines are the math
-    limits (19.5 TFLOP/s for FP32 CUDA cores, 312 TFLOP/s for FP16 tensor cores). cuBLAS sits on the
-    memory limit, which shows the timing is sound. Marlin rises far above the CUDA-core limit thanks
-    to tensor cores. Our CUDA kernel stays flat below it.</figcaption>
-  </figure>
-
-  <h3>Effect of group size</h3>
-  <p>Smaller groups mean more scale numbers to read: the best possible speedup drops from about
-  3.9× (group size 128) to about 3.8× (64) and 3.5× (32). At one token, Marlin, TorchAO and our CUDA
-  kernel change by about 11% or less; our Triton kernel is affected the most (up to about 24%).
-  Marlin leads at every group size.</p>
 </section>
 
 <!-- ================================================================ lessons -->
@@ -335,9 +412,9 @@
     </div>
     <div class="card">
       <h3>Decode kernels and batch kernels are different</h3>
-      <p class="small">Our CUDA kernel is as fast as Marlin for a single token on attn_out, but it
-      loses from 4 tokens on. Serving many users needs input reuse and tensor cores, which is what
-      Marlin is built around.</p>
+      <p class="small">Our CUDA v1 is as fast as Marlin for a single token on attn_out, but it
+      loses from 4 tokens on. With tensor cores, CUDA v2 keeps winning up to 16 tokens. No kernel is
+      best everywhere: use 4-bit for chat-sized batches, 16-bit cuBLAS at 256 tokens.</p>
     </div>
     <div class="card">
       <h3>Measuring correctly is hard</h3>
@@ -356,9 +433,9 @@
   <h3>Limitations and future work</h3>
   <ul class="clean">
     <li>A layer-level study on one GPU: we time individual matrix multiplies, not a full model's tokens per second.</li>
-    <li>Speed tests use random weights; an accuracy check on real Llama-3-8B weights is implemented and waiting for model access.</li>
+    <li>Speed tests use random weights. On real Llama-3-8B weights, plain round-to-nearest 4-bit gives about 10–15% output error (CPU check); running every kernel on real weights is still pending.</li>
     <li>GPU performance counters are not available to users on our cluster, so Nsight Compute profiling was replaced by counter-free evidence (compiler register/spill counts, tile sweeps, roofline).</li>
-    <li>Next: a CUDA kernel with input reuse and tensor cores, and testing the kernels inside a real model server.</li>
+    <li>Next: pick the best split per layer in CUDA v2 tuned (worth 1.23× at one token), then test the kernels inside a real model server.</li>
   </ul>
 </section>
 

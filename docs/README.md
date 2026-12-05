@@ -6,8 +6,11 @@ code. No build step and no external libraries.
 
 - `index.html`: the page
 - `style.css`: styles (warm light-brown theme, phone layout)
-- `assets/figures/`: the final figures, copied from
-  `analysis/figures/nvidia-a100-80gb-pcie_2026-11-29T114023+0000/`
+- `assets/figures/`: the final figures, taken from the final slide deck
+  (`presentation/EE-451 Project Presentation.pptx`, results slides 13–18 and backups). They use the
+  full benchmark (job 14591907) plus the CUDA v2 runs (jobs 15191045 and 15254708 tuned).
+  `result*.png` and `tokens_per_s.png` are the six result slides and backup B3;
+  `speedup_G*`, `pct_peak_G*` and `roofline_G*` are the group-size figures, all including CUDA v2.
 - `.nojekyll`: tells GitHub Pages to serve the files as they are
 
 ## View it locally
@@ -26,5 +29,5 @@ The Code button opens the repository's `main` branch.
 
 ## Updating
 
-If the results change, re-run `python -m analysis.plots <csv>`, copy the new PNGs into
-`assets/figures/`, and update the numbers in `index.html`.
+If the results or the deck change, replace the matching PNGs in `assets/figures/` (same file
+names) and update the numbers in `index.html`.
