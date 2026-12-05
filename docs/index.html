@@ -90,18 +90,23 @@
   </div>
 
   <h3>Hypothesis</h3>
-  <p class="lead">If a parallel kernel reads 4× fewer bytes and keeps all 108 SMs of the A100
-  busy, it will be up to ~4× faster than cuBLAS for one token at a time. As more tokens are
-  processed together, each weight is reused, arithmetic becomes the limit, and the gain
-  should shrink.</p>
-  <p><strong>Outcome:</strong> partly confirmed. 4-bit is 1.5–3.1× faster for one token, not 4×, because
-  every kernel also pays a fixed cost of about 8–11 µs that fewer bytes cannot remove, and the gain
-  shrinks with batch size as predicted (see <a href="#results">Results</a>).</p>
+  <p class="lead">For one token on the A100, 16-bit matrix multiply is limited by memory speed.
+  INT4 cuts the bytes read by about 3.9× (4 bits per weight plus one 16-bit scale per group of
+  128), but we expect a smaller speedup than that: once the bytes shrink, unpacking the 4-bit
+  values and keeping all 108 SMs busy become the new limits. As more tokens are processed
+  together, each weight is reused, arithmetic becomes the limit (from about 47 tokens on the
+  A100's roofline), and the gain should shrink.</p>
+  <p><strong>Outcome:</strong> confirmed. cuBLAS reaches 72–90% of the measured peak memory speed for
+  one token, so it is memory-bound. The 4-bit kernels reach at most 72% (Marlin) and often under half,
+  so they are no longer limited by memory alone: unpacking, idle SMs and a fixed cost of about 8–11 µs
+  per kernel take the rest. The result is 1.5–3.1× faster than cuBLAS for one token, not 3.9×, and the
+  gain shrinks with batch size as predicted (see <a href="#results">Results</a>).</p>
 
   <h3>Why this is a parallel-computing problem</h3>
   <ul class="clean">
-    <li><strong>Memory-limited:</strong> success is measured by how close a kernel gets to the
-      GPU's peak memory bandwidth, and reaching it needs all 108 SMs reading at once.</li>
+    <li><strong>Memory-limited at first:</strong> for one token, 16-bit cuBLAS is limited by the
+      GPU's memory bandwidth, and reaching that bandwidth needs all 108 SMs reading at once. With
+      4-bit weights the bytes shrink, and the limits below take over.</li>
     <li><strong>Small jobs:</strong> for one token, a small layer may not create enough
       independent work for 108 SMs.</li>
     <li><strong>Unpacking cost:</strong> the 4-bit values must be turned back into numbers
@@ -263,8 +268,9 @@
       <img id="fig-roofline" src="assets/figures/roofline_G128.png" alt="Roofline plot, one panel per kernel ranked by average speedup: achieved TFLOP/s against arithmetic intensity, group size 128">
     </a>
     <figcaption>One panel per kernel, ranked by average speedup over all layers and batch sizes. Left of
-    the ridge point (187 FLOP/byte, blue) work is limited by memory: fewer bytes win, which is why 4-bit
-    wins with few tokens. Right of it (orange) work is limited by math, and only kernels with tensor cores
+    the A100's ridge point (187 FLOP/byte, blue) the memory roof is the ceiling: fewer bytes win, which is
+    why 4-bit wins with few tokens, although the 4-bit kernels stay below that roof (unpacking and idle
+    SMs, see Results 5). Right of it (orange) work is limited by math, and only kernels with tensor cores
     climb above the 19.5 TFLOP/s line of the ordinary CUDA cores. cuBLAS sits on the memory roof, which shows
     the timing is sound. Our CUDA v1 stays flat under the CUDA-core line (rank 9); CUDA v2 tuned uses tensor
     cores and ranks 3rd, behind only Marlin and cuBLAS.</figcaption>
@@ -396,7 +402,8 @@
       <img id="fig-pct_peak" src="assets/figures/pct_peak_G128.png" alt="Achieved memory bandwidth as percent of measured peak, per layer and batch size, group size 128">
     </a>
     <figcaption>Percent of the measured peak memory speed (1.67 TB/s). cuBLAS uses about 70–90% of it up to
-    64 tokens. The 4-bit kernels use less of it, but read about 4× fewer bytes, so the good ones still
+    64 tokens, so it is memory-bound. The 4-bit kernels use less of it: with 3.9× fewer bytes, unpacking
+    and keeping every SM busy become the limit instead. They still read so much less that the good ones
     finish first.</figcaption>
   </figure>
 </section>
