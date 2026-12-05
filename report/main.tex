@@ -209,7 +209,8 @@ the same quantized weights and scales, and all accumulate in FP32.
 \includegraphics[width=\textwidth]{pipeline.png}
 \caption{Study pipeline: Llama-3-8B layer shapes are quantized once (symmetric RTN), every kernel
 receives the same 4-bit weights through the same interface, must pass a correctness check, and is then
-timed with warm-up, an L2 flush before every run, CUDA events and the median of 100 runs.}
+timed with warm-up, an L2 flush before every run, CUDA events and the median of 100 runs. Separately
+(bottom row), accuracy is checked on real Llama-3-8B weights.}
 \label{fig:pipeline}
 \end{figure*}
 

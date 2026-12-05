@@ -62,6 +62,22 @@
     <div class="stat"><div class="num">4.6×</div><div class="lbl">CUDA v1 → v2 tuned,<br>over all batch sizes</div></div>
     <div class="stat"><div class="num">1,080</div><div class="lbl">measurements, every one<br>checked for correctness</div></div>
   </div>
+
+  <h3>The study at a glance</h3>
+  <figure>
+    <a class="frame" href="assets/figures/pipeline.png" target="_blank" rel="noopener">
+      <img src="assets/figures/pipeline.png" alt="Study pipeline in five steps: 1. workloads, four Llama-3-8B layers with 9 batch sizes and 3 group sizes; 2. quantize the FP16 weights to INT4 with round-to-nearest, w = (q − 8) × s; 3. kernels: cuBLAS FP16 and BF16 baselines, Marlin and TorchAO, and our Triton and CUDA kernels, all with the same prepare and run interface; 4. fair benchmark: a correctness check first, then 25 warm-up runs and 100 timed runs with an L2 flush before each, reporting the median; 5. results: speedup over cuBLAS, percent of peak memory speed and roofline, from 1,080 measurements, all correct; 6. accuracy on real Llama-3-8B weights: 4-bit rounding error of 10–15%, and all 1,944 kernel checks pass">
+    </a>
+    <figcaption>How the study works, left to right. <strong>1.</strong> The workloads are the four linear
+    layers of one Llama-3-8B decode step, at 9 batch sizes and 3 group sizes. <strong>2.</strong> The FP16
+    weights are rounded to 4 bits plus one scale per group. <strong>3.</strong> Every kernel, the 16-bit cuBLAS
+    baseline, Marlin, TorchAO and our own Triton and CUDA kernels, gets the same 4-bit weights through the same
+    interface. <strong>4.</strong> Each kernel must pass a correctness check before it is timed, with warm-up
+    and a cache flush before every run. <strong>5.</strong> The results are reported as speedup, memory speed
+    and roofline. <strong>6.</strong> Separately, accuracy is checked on real Llama-3-8B weights: what 4-bit
+    rounding costs (10–15%) and whether every kernel computes it correctly (all 1,944 checks pass, about 0.02%
+    added error). Click to open it full size.</figcaption>
+  </figure>
 </section>
 
 <!-- ================================================================ problem -->
