@@ -117,7 +117,7 @@ table { border-collapse: collapse; width: 100%; font-size: 15px; }
 th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
 th:first-child, td:first-child { text-align: left; }
 /* A thin line between columns. */
-th + th, td + td { border-left: 1px solid var(--line); }
+th + th, td + td { border-left: 1px solid #b89878; }
 th { background: var(--bg-soft); font-weight: 600; }
 td.num, th.num { text-align: center; font-variant-numeric: tabular-nums; }
 tr.ours td:first-child { font-weight: 700; }
