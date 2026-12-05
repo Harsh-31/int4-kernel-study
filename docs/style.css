@@ -85,6 +85,9 @@ h2 {
 }
 h3 { margin: 28px 0 10px; font-size: 20px; }
 p { margin: 0 0 14px; }
+/* Justify running text (both edges straight). Headings, the centered hero, stat tiles,
+   tables and footer keep their own alignment. */
+section p, section li, section figcaption, .tldr { text-align: justify; }
 .lead { font-size: 19px; }
 .muted { color: var(--muted); }
 .small { font-size: 14px; }
@@ -184,4 +187,6 @@ footer { margin-top: 56px; padding: 28px 0 40px; border-top: 1px solid var(--lin
   .grid2 { grid-template-columns: minmax(0, 1fr); }
   .bar-row { grid-template-columns: 84px 1fr; }
   .hero { padding-top: 44px; }
+  /* On a narrow phone column, justified text leaves wide gaps: go back to left-aligned. */
+  section p, section li, section figcaption, .tldr { text-align: left; }
 }
