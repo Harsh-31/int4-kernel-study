@@ -113,9 +113,11 @@ section p, section li, section figcaption, .tldr { text-align: justify; }
 /* ---------- tables ---------- */
 .table-wrap { overflow-x: auto; margin: 8px 0 8px; }
 table { border-collapse: collapse; width: 100%; font-size: 15px; }
-th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+/* Every column is centered under its heading; the first column (row labels) stays left. */
+th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
+th:first-child, td:first-child { text-align: left; }
 th { background: var(--bg-soft); font-weight: 600; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.num, th.num { text-align: center; font-variant-numeric: tabular-nums; }
 tr.ours td:first-child { font-weight: 700; }
 .good { color: var(--good); font-weight: 600; }
 .bad { color: var(--warn); font-weight: 600; }

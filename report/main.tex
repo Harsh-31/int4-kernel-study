@@ -155,7 +155,7 @@ token, not 3.9\x, and the gain shrinks with batch size as predicted (Section~\re
 Sizes in MB; INT4 includes the FP16 scales at $G=128$.}
 \label{tab:layers}
 \small
-\begin{tabular}{lrrrr}
+\begin{tabular}{lcccc}
 \toprule
 Layer & $K$ & $N$ & FP16 & INT4 \\
 \midrule
@@ -336,7 +336,7 @@ every layer. Marlin is 1.5--3.1\x\ faster. Our CUDA v1 is 1.5--2.2\x\ faster and
 \label{tab:m1}
 \small
 \setlength{\tabcolsep}{5pt}
-\begin{tabular}{lrrrrrrr}
+\begin{tabular}{lccccccc}
 \toprule
 Layer & cuBLAS & Marlin & TorchAO* & CUDA v1 & CUDA v2 & CUDA v2 tuned & Triton v2 tuned \\
 \midrule
@@ -480,7 +480,7 @@ four layers, $G=128$). Bold: fastest of the three.}
 \label{tab:cudaversions}
 \small
 \setlength{\tabcolsep}{5pt}
-\begin{tabular}{rccc}
+\begin{tabular}{cccc}
 \toprule
 $M$ & CUDA v1 & CUDA v2 & CUDA v2 tuned \\
 \midrule
