@@ -1,0 +1,689 @@
+% =====================================================================
+%  How Much of the 4-bit Byte Saving Becomes Speed?
+%  A controlled study of INT4 weight-only matrix-multiply kernels for LLM decoding
+%
+%  Two-column layout modelled on the AAAI proceedings format (Times, 10pt,
+%  letter paper, unnumbered centred section headings, author-year citations).
+%  Build:  tectonic main.tex
+%
+%  Every number comes from the repository's results/ folder:
+%    full benchmark        results/nvidia-a100-80gb-pcie_2026-11-29T114023+0000.csv (job 14591907)
+%    CUDA v2 / v2 tuned    results/cuda_v2_15191045*.csv, results/cuda_v2_15254708*.csv
+%    WK sweep              results/cuda_v2_sweep_15254708.csv
+%    real weights, part A  results/real_weight_error_2026-12-02T030715+0000.csv
+%    real weights, part B  results/real_weight_check_*_2026-12-03T143518+0000.csv (job 15251501)
+%                          results/real_weight_check_*_2026-12-05T115935+0000.csv (job 15619906)
+% =====================================================================
+\documentclass[letterpaper,10pt,twocolumn]{article}
+
+\usepackage[letterpaper,top=0.75in,bottom=1.0in,left=0.75in,right=0.75in,columnsep=0.33in]{geometry}
+\usepackage{newtxtext,newtxmath}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf,labelsep=colon,skip=4pt]{caption}
+\usepackage[round]{natbib}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+% --- AAAI-like look ----------------------------------------------------
+\setcounter{secnumdepth}{0}
+\titleformat{\section}{\centering\large\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{10pt plus 2pt}{5pt}
+\titleformat{\subsection}{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{8pt plus 2pt}{3pt}
+\setcitestyle{authoryear,round,aysep={},yysep={,},notesep={, }}
+\setlength{\bibsep}{2pt}
+\renewcommand{\bibfont}{\footnotesize}
+\setlist{leftmargin=1.1em,itemsep=1pt,topsep=3pt,parsep=0pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\pagestyle{plain}
+
+\graphicspath{{figures/}}
+\newcommand{\us}{\,$\mu$s}
+\newcommand{\x}{$\times$}
+\newcommand{\para}[1]{\noindent\textbf{#1}\hspace{0.5em}}
+
+\title{\vspace{-0.3in}\LARGE\bfseries How Much of the 4-bit Byte Saving Becomes Speed?\\
+A Controlled Study of INT4 Weight-Only Kernels for LLM Decoding}
+\author{\large\bfseries Harsh Sharma, Soorya Narayanan Venkat Ramanujam, Surendira Balaji Natarajan\\[2pt]
+\normalsize\normalfont University of Southern California, Los Angeles, CA, USA}
+\date{\vspace{-0.25in}}
+
+\begin{document}
+\maketitle
+
+% =====================================================================
+\begin{abstract}
+\noindent Autoregressive decoding of large language models (LLMs) is dominated by matrix
+multiplications whose cost, at small batch sizes, is set by the bytes of weights read from
+memory. Weight-only INT4 quantization reduces those bytes by up to 3.9\x, yet the speedup a
+kernel actually delivers depends on how well it parallelizes, unpacks and reuses data. We
+measure this gap in a controlled study on an NVIDIA A100. Ten implementations, namely cuBLAS in FP16 and
+BF16, two production INT4 kernels (Marlin and TorchAO), and six kernels of our own written in
+Triton and CUDA, run behind one interface on the four linear-layer shapes of Llama-3-8B, nine
+batch sizes (1--256 tokens) and three quantization group sizes, for 1,080 correctness-checked
+measurements. At one token, INT4 is 1.5--3.1\x\ faster than cuBLAS FP16 (Marlin) and our
+hand-written CUDA kernel 1.5--2.2\x, well short of the 3.9\x\ byte reduction. A fixed-cost
+bandwidth model and a roofline analysis attribute the gap to a per-call cost of roughly
+8--11\us, on-the-fly unpacking, and insufficient parallel work for the GPU's 108
+streaming multiprocessors: split-K alone accelerates our Triton kernel by 2.8\x. The advantage
+shrinks with batch size, and at 256 tokens 16-bit cuBLAS is fastest on every layer. On real
+Llama-3-8B weights, all 1,944 kernel checks pass: rounding to 4 bits changes layer outputs by
+10--15\%, whereas the FP16 kernels add about 0.02\%. We also show that flushing the L2 cache by
+writing, a common benchmarking shortcut, inflates measured latency by up to 1.65\x.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+% =====================================================================
+Large language models generate text one token at a time. In each decoding step, every
+linear layer multiplies the activations of the $M$ tokens processed together by a fixed
+weight matrix, $Y = XW$. For interactive use, $M$ is small, often one, so each weight read
+from high-bandwidth memory (HBM) contributes to only $M$ multiply-accumulates. The
+arithmetic is cheap; the reading is not. For Llama-3-8B \citep{llama3}, the four linear
+layers of its 32 decoder blocks hold about 7 billion parameters, or 14\,GB in FP16, all of
+which must be read for every token.
+
+Weight-only quantization addresses this directly. Storing each weight as a 4-bit integer
+with one 16-bit scale per group of $G$ weights (the W4A16 format) reduces the weight bytes by
+3.88\x\ at $G=128$, and methods such as GPTQ \citep{gptq} and AWQ \citep{awq} keep the
+accuracy loss small. If decoding were purely bandwidth-bound, the speedup would match the byte
+reduction. In practice, a kernel must also unpack the 4-bit values in registers, expose enough
+independent work to occupy every streaming multiprocessor (SM), and, as the batch grows,
+reuse each weight across rows on tensor cores. Published kernels such as Marlin
+\citep{marlin} report near-ideal speedups, but it is rarely shown \emph{which} of these factors
+limits a given kernel, or how a straightforward implementation compares.
+
+We ask: \emph{how much of the 3.9\x\ reduction in bytes do INT4 kernels turn into speed on a
+data-center GPU, and what limits the rest?} Our hypothesis is that at $M=1$ the 16-bit
+baseline is bandwidth-bound, but that INT4 kernels will fall short of 3.9\x\ because unpacking
+and keeping all 108 SMs busy become the new limits; and that, as more tokens are processed
+together, each weight is reused, arithmetic becomes the limit (from about 48 tokens on the
+A100's roofline), and the gain shrinks.
+
+To test it, we build a benchmark in which ten implementations share one interface, one set
+of quantized weights, one correctness rule and one timing protocol, and we design our own
+kernels so that each version changes a single parallelization decision. Our contributions are:
+\begin{itemize}
+  \item A controlled benchmark for W4A16 kernels on the four Llama-3-8B layer shapes, nine batch
+        sizes and three group sizes (1,080 measurements), with setup excluded from timing, a
+        read-based L2 flush, and a precision-matched correctness rule.
+  \item Six INT4 kernels of our own, three in Triton and three in CUDA, that isolate split-K,
+        tile tuning, warp-per-column coalescing, tensor cores with conversion-free unpacking,
+        in-block split-K, and shared-memory activation reuse.
+  \item An explanation of the measured speedups with a fixed-cost bandwidth model and a
+        roofline analysis: the hypothesis holds, and the shortfall from 3.9\x\ has
+        identifiable causes.
+  \item An accuracy study on real Llama-3-8B weights that separates the error of 4-bit
+        rounding from the error added by the kernels, and evidence that a write-based cache
+        flush inflates latency by up to 1.65\x.
+\end{itemize}
+
+% =====================================================================
+\section{Related Work}
+% =====================================================================
+\para{Quantization for LLM inference.} Post-training quantization decides which low-bit
+values to store. LLM.int8() \citep{llmint8} and SmoothQuant \citep{smoothquant} quantize both
+weights and activations to 8 bits; GPTQ \citep{gptq} and AWQ \citep{awq} produce 4-bit
+weight-only models with much lower error than round-to-nearest (RTN), using second-order
+information or activation statistics. All of them emit the same storage format, 4-bit
+integers with a per-group scale, so the speed of a W4A16 kernel is independent of how the
+values were chosen. We therefore use RTN throughout and treat quantization quality separately.
+
+\para{Mixed-precision kernels.} Marlin \citep{marlin}, used in vLLM \citep{vllm}, repacks
+weights so that tensor-core fragments load with wide coalesced reads, unpacks in registers and
+pipelines asynchronous loads. TorchAO \citep{torchao} provides PyTorch's INT4 path
+(``tinygemm''), which computes in BF16. BitBLAS/Ladder \citep{ladder} generates mixed-precision
+kernels with a tensor compiler. Split-K and Stream-K \citep{streamk} decompose the reduction
+dimension to create parallel work when the output is small, the idea behind our second Triton
+kernel. Triton \citep{triton} provides the tiled programming model for our Triton kernels.
+
+\para{Performance modelling.} The roofline model \citep{roofline} bounds achievable throughput
+by memory bandwidth and peak compute through arithmetic intensity. We combine it with a simple
+fixed-cost model of latency to explain why compressed kernels fall short of the byte ratio.
+
+% =====================================================================
+\section{Problem Formulation}
+% =====================================================================
+A linear layer computes $Y = XW$ with $X\in\mathbb{R}^{M\times K}$ and $W\in\mathbb{R}^{K\times N}$.
+In the symmetric W4A16 scheme, each weight is stored as $q\in\{0,\dots,15\}$ and reconstructed as
+\begin{equation}
+  \hat W[k,n] = \bigl(q[k,n]-8\bigr)\, s\bigl[\lfloor k/G\rfloor, n\bigr],
+\end{equation}
+with one FP16 scale $s$ per group of $G$ consecutive weights along $K$. Each weight therefore
+costs $\tfrac12 + \tfrac{2}{G}$ bytes instead of 2, and the ideal speedup of a bandwidth-bound
+kernel is
+\begin{equation}
+  S_{\text{ideal}}(G) = \frac{2}{\tfrac12 + \tfrac{2}{G}},
+  \label{eq:ideal}
+\end{equation}
+which is 3.88\x, 3.76\x\ and 3.56\x\ for $G=128, 64, 32$. We count the minimum useful bytes
+\begin{align}
+  B_{\text{INT4}} &= \tfrac{KN}{2} + \tfrac{2KN}{G} + 2M(K+N),\\
+  B_{\text{FP16}} &= 2KN + 2M(K+N),
+\end{align}
+and $F=2MKN$ floating-point operations. At small $M$ the arithmetic intensity $F/B$ is about
+$M$ FLOP/byte for FP16 and $3.88M$ for INT4 at $G=128$. With the A100's FP16 tensor-core peak of
+312\,TFLOP/s \citep{a100} and our measured bandwidth of 1.668\,TB/s, the ridge point is
+187\,FLOP/byte: FP16 reaches it near $M\approx187$ and INT4 near $M\approx48$. Below these batch
+sizes, latency is governed by bytes, not arithmetic.
+
+% =====================================================================
+\section{Method}
+% =====================================================================
+Figure~\ref{fig:pipeline} shows the study. Every implementation exposes two calls:
+\texttt{prepare(w, scales)} performs one-time setup (repacking, compilation, autotuning) and
+is never timed; \texttt{run(x)} performs only the matrix multiplication and is the only timed
+call. All implementations receive the same quantized weights and scales and accumulate in FP32.
+Scales are rounded up to values exactly representable in both FP16 and BF16, so FP16 and BF16
+kernels see identical weights.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{pipeline.png}
+\caption{\textbf{Study design.} Llama-3-8B layer shapes are quantized once with symmetric RTN;
+every kernel receives the same 4-bit weights through the same \texttt{prepare}/\texttt{run}
+interface, must pass a precision-matched correctness check, and is then timed with warm-up,
+an L2 flush before every run, CUDA events and the median of 100 runs. Accuracy is separately
+checked on real Llama-3-8B weights (bottom row).}
+\label{fig:pipeline}
+\end{figure*}
+
+\para{Triton kernels.} \emph{Triton v1} assigns one $B_M\times B_N$ output tile to each program,
+traverses the full $K$ dimension, unpacks two 4-bit values per byte, applies the group scale and
+multiplies on tensor cores with \texttt{tl.dot}. With $B_N=64$, the attn\_out layer ($N=4096$)
+launches only 64 programs at $M=1$, leaving at least 44 of 108 SMs without work. \emph{Triton v2}
+changes one thing: it splits $K$ into $P$ segments, each handled by its own program, and
+combines the partial sums with FP32 atomic additions,
+\begin{equation}
+  Y = \sum_{p=0}^{P-1} X[:,K_p]\,\hat W[K_p,:],\qquad
+  N_{\text{prog}} \approx \Bigl\lceil \tfrac{M}{B_M}\Bigr\rceil \Bigl\lceil \tfrac{N}{B_N}\Bigr\rceil P.
+\end{equation}
+$P$ is the smallest power of two that yields enough programs to populate the SMs, capped at 32;
+a buffer clear and a final cast to FP16 are part of the timed call. \emph{Triton v2 tuned} keeps
+the algorithm and uses tile settings selected by a sweep on the A100 ($B_M=16$, $B_N=128$, eight
+warps, two pipeline stages).
+
+\para{CUDA v1: one warp per output column.} Weights are repacked with $K$ contiguous within each
+column. Each warp computes one output column: its 32 threads load 32 adjacent 16-byte chunks
+(32 weights each), so a warp reads one contiguous 512-byte region, unpack in registers, apply the
+scale once per 32 weights, and combine their partial sums with five warp-shuffle steps, without
+shared memory. Eight warps per block give at least 512 blocks even for $N=4096$. The arithmetic
+runs on FP32 CUDA cores.
+
+\para{CUDA v2 and v2 tuned: tensor cores.} \emph{CUDA v2} rebuilds the kernel around
+\texttt{mma.sync.m16n8k16} (FP16 inputs, FP32 accumulation). Its weight layout matches the
+tensor-core register fragments, so each lane's 16-byte load holds exactly the weights its
+fragments need. Unpacking avoids integer-to-float conversion: the FP16 bit pattern
+\texttt{0x6400\,|\,q} equals $1024+q$, so one bitwise operation forms two FP16 values and one
+\texttt{half2} subtraction of 1032 yields $q-8$. Weights are prefetched several $K$ blocks ahead,
+and $W_K$ warps may share a column tile and divide its $K$ work, adding partial sums in shared
+memory in a fixed order. \emph{CUDA v2 tuned} adds compile-time tile variants per batch range
+and, for $M>16$, stages activation slices in shared memory with asynchronous, double-buffered
+copies so that all column tiles of a block reuse them.
+
+\para{Existing kernels.} Marlin is called directly through vLLM's custom operators with its own
+repacked weights. TorchAO is called through \texttt{aten.\_weight\_int4pack\_mm} on a BF16 input
+prepared outside the timed region; its timings (marked TorchAO*) therefore exclude the
+FP16$\leftrightarrow$BF16 casts and Python dispatch that a real FP16 model would pay. A unit test
+confirms that the direct call computes exactly what TorchAO's own \texttt{linear()} computes.
+BitBLAS was excluded because its bundled runtime requires CUDA~12, while our environment is
+CUDA~13 only.
+
+% =====================================================================
+\section{Experimental Setup}
+% =====================================================================
+\para{Hardware and software.} All measurements use one NVIDIA A100 80\,GB PCIe (108 SMs, 40\,MB
+L2) on USC's Discovery cluster, through Slurm batch jobs, with CUDA~13.0, PyTorch~2.11,
+Triton~3.6 and TorchAO~0.18. The memory roof is the bandwidth we measured with a 1\,GiB
+device-to-device copy, 1,668\,GB/s (the specification is 1,935\,GB/s). Compute ceilings are
+specification values: 312\,TFLOP/s for FP16 tensor cores and 19.5\,TFLOP/s for FP32 CUDA cores.
+
+\para{Workloads.} We use the four linear layers of a Llama-3-8B decoder block
+(Table~\ref{tab:layers}), batch sizes $M\in\{1,2,4,\dots,256\}$ (nine values) and group sizes
+$G\in\{32,64,128\}$. Speed tests use random FP16 weights and activations with a fixed seed, since
+the kernels' work depends only on the shapes. Ten implementations give
+$4\times9\times3\times10=1{,}080$ measurements.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Workloads.} The four linear layers of one Llama-3-8B decoder block (qkv and
+gate+up fused). Sizes in MiB; INT4 includes the FP16 scales at $G=128$.}
+\label{tab:layers}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Layer & $K$ & $N$ & FP16 & INT4 \\
+\midrule
+attn\_qkv & 4096  & 6144  & 48.0  & 12.4 \\
+attn\_out & 4096  & 4096  & 32.0  & 8.3 \\
+mlp\_up   & 4096  & 28672 & 224.0 & 57.8 \\
+mlp\_down & 14336 & 4096  & 112.0 & 28.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\para{Timing protocol.} Each case runs 25 warm-up calls and then 100 timed calls measured with
+CUDA events; we report the median. Before every timed call, the L2 cache is flushed by
+\emph{reading} a 256\,MiB buffer outside the timed region, so that weights come from HBM, as they
+do in a full model whose weights far exceed the cache. An earlier version of our harness flushed
+by \emph{writing} the buffer; the dirty lines it leaves are written back during the next, timed
+kernel, which inflated latencies by up to 1.65\x\ in an A/B experiment on the same GPU. All
+reported results use the read flush.
+
+\para{Correctness.} Before timing, each output is compared with an FP32 reference computed from
+the implementation's own packed weights. Because BF16 has 8 significant bits to FP16's 11, we use
+a precision-matched rule: an implementation passes if both its maximum absolute error and its
+relative $L_2$ error are at most twice those of cuBLAS in the same compute precision on the same
+weights. No speed is reported for a failing case. All 1,080 cases pass.
+
+\para{Metrics.} We report median latency, speedup over cuBLAS FP16 measured in the same job,
+effective bandwidth (minimum useful bytes divided by latency) and its percentage of the measured
+peak. For a decoder block we sum the four layers' latencies; single-stream tokens per second for
+the linear layers are $1/(32\,t_{\text{block}})$.
+
+\para{Real-weight accuracy.} Because speed tests use random weights, we also use real
+Llama-3-8B weights from decoder layers 0 and 4. Part~A measures, in FP32 on the CPU, how much RTN
+rounding alone changes each layer's output for 16 random activation rows. Part~B runs every
+implementation on the real quantized weights on the A100 and applies the correctness rule above,
+over 2 layers \x\ 4 shapes \x\ 3 group sizes \x\ 9 batch sizes, i.e.\ 216 checks per implementation.
+
+% =====================================================================
+\section{Results}
+% =====================================================================
+Unless stated otherwise, $G=128$ and speedups are relative to cuBLAS FP16.
+
+\subsection{INT4 is faster at one token, but well below 3.9\x}
+Table~\ref{tab:m1} lists single-token latencies. Every INT4 kernel except our Triton kernels is
+faster than cuBLAS on every layer. Marlin is 1.5--3.1\x\ faster, and TorchAO* is fastest on
+attn\_out (16.4\us). Our CUDA v1 is 1.5--2.2\x\ faster and matches Marlin on attn\_out
+(17.4\us); our best Triton kernel is close to parity (0.9--1.2\x). Summed over a decoder block,
+the speedups are 2.68\x\ for Marlin, 2.35\x\ for TorchAO* and 1.99\x\ for CUDA v1, which for a
+single stream corresponds to 270, 237 and 201 tokens/s for the linear layers, against 101 for
+cuBLAS.
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Single-token latency} ($\mu$s, median of 100 runs) at $M=1$, $G=128$, with
+speedup over cuBLAS FP16 in parentheses. Block: summed cuBLAS time divided by summed kernel time
+over the four layers. CUDA v2 and v2 tuned are measured in their own jobs against that job's
+cuBLAS. *TorchAO timed as its kernel only.}
+\label{tab:m1}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{lccccc}
+\toprule
+Implementation & attn\_qkv & attn\_out & mlp\_up & mlp\_down & Block \\
+\midrule
+cuBLAS FP16            & 42.0 & 26.6 & 157.7 & 84.0 & 1.00\x \\
+Marlin                 & \textbf{18.4} (2.3\x) & 17.4 (1.5\x) & \textbf{50.2} (3.1\x) & \textbf{29.7} (2.8\x) & \textbf{2.68\x} \\
+TorchAO*               & 19.5 (2.2\x) & \textbf{16.4} (1.6\x) & 57.3 (2.8\x) & 38.9 (2.2\x) & 2.35\x \\
+CUDA v1 (ours)         & 24.6 (1.7\x) & 17.4 (1.5\x) & 70.7 (2.2\x) & 43.0 (2.0\x) & 1.99\x \\
+CUDA v2 (ours)         & 24.6 (1.7\x) & 18.4 (1.5\x) & 77.8 (2.0\x) & 45.1 (1.9\x) & 1.87\x \\
+CUDA v2 tuned (ours)   & 25.6 (1.6\x) & 21.5 (1.2\x) & 101.4 (1.5\x) & 67.6 (1.3\x) & 1.43\x \\
+Triton v2 tuned (ours) & 36.9 (1.1\x) & 29.7 (0.9\x) & 137.2 (1.1\x) & 68.6 (1.2\x) & 1.14\x \\
+Triton v1 (ours)       & 87.0 (0.5\x) & 87.0 (0.3\x) & 135.7 (1.2\x) & 288.8 (0.3\x) & 0.52\x \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\para{A fixed cost explains the shortfall.} Figure~\ref{fig:layersize} plots latency against
+bytes. Each kernel follows $t \approx t_0 + B/B_{\text{fit}}$: the fitted intercept $t_0$ is
+7.6\us\ for cuBLAS, 10.8\us\ for Marlin, 10.6\us\ for CUDA v1 and 9.6\us\ for CUDA v2 tuned,
+with fitted reading rates of 1.56, 1.55, 1.00 and 0.63\,TB/s. Marlin thus reads compressed
+weights about as fast as cuBLAS reads 16-bit ones, but INT4 removes bytes, not $t_0$. On
+attn\_out, the compressed payload (8.65\,MB) takes about 5.2\us\ at the memory roof, so a
+roughly 10\us\ fixed cost dominates and Marlin gains only 1.5\x; on mlp\_up (60.6\,MB),
+transfer dominates and Marlin reaches 3.1\x. Larger layers approach the ideal of
+Eq.~\ref{eq:ideal}. The intercept aggregates launch latency, pipeline fill, scheduling and
+reduction; four shapes are too few to separate these, and without hardware counters $B_{\text{fit}}$
+is a regression estimate.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{result1_layer_size.png}
+\caption{\textbf{Fixed cost plus bytes.} Single-token latency against bytes read per layer, with
+a linear fit per kernel (intercept: fixed cost; slope: inverse reading rate), and speedup per
+layer ordered by size. The dotted line is the 3.88\x\ byte ratio at $G=128$.}
+\label{fig:layersize}
+\end{figure*}
+
+\para{The INT4 kernels are no longer memory-bound.} At $M=1$, cuBLAS FP16 reaches 72--90\% of the
+measured peak bandwidth across layers, consistent with a bandwidth-bound kernel. Marlin reaches
+30--72\% and CUDA v1 30--51\% (Appendix, Figure~\ref{fig:pctpeak}). The 4-bit kernels finish
+first because they move fewer bytes, not because they move them faster: unpacking, idle SMs and
+the fixed cost take the remaining time. This confirms the first part of our hypothesis.
+
+\subsection{The advantage shrinks with batch size}
+Figure~\ref{fig:heatmap} summarizes a decoder block across batch sizes and Table~\ref{tab:cutoff}
+lists, per kernel, the largest tested batch at which it is still faster than cuBLAS. At 1--2 tokens
+nearly every INT4 kernel wins; from 4 to 16 tokens Marlin is first and our CUDA v2 second
+(1.5--1.9\x); from 32 tokens only Marlin still wins on every layer, and at 256 tokens cuBLAS FP16
+beats every INT4 kernel on every layer. The largest per-layer speedup we observed is 3.43\x\
+(Marlin, mlp\_up, $M=8$). This matches the roofline prediction (Figure~\ref{fig:roofline}): as $M$
+grows, points move right toward the ridge, the work becomes compute-bound, and tensor-core
+throughput rather than bytes decides the ranking. CUDA v1, which runs on CUDA cores, stays flat
+under the 19.5\,TFLOP/s line.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{result2_best_kernel.png}
+\caption{\textbf{No single best kernel.} Speedup of one decoder block over cuBLAS FP16 by kernel
+and batch size ($G=128$). Blue: faster; orange: slower; the outline marks where INT4 wins.}
+\label{fig:heatmap}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Where INT4 wins.} Speedup range over the four layers at $M=1$ and the largest
+tested batch at which each kernel is still faster than cuBLAS FP16 ($G=128$; TC: tensor cores).}
+\label{tab:cutoff}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+Implementation & $M=1$ & Faster up to $M$ & TC \\
+\midrule
+Marlin                 & 1.5--3.1\x & 32--128 & yes \\
+TorchAO*               & 1.6--2.8\x & 4--8    & yes \\
+CUDA v2 (ours)         & 1.5--2.0\x & 16--32  & yes \\
+CUDA v2 tuned (ours)   & 1.2--1.6\x & 8--32   & yes \\
+Triton v2 tuned (ours) & 0.9--1.2\x & 8 (never on attn\_out) & yes \\
+CUDA v1 (ours)         & 1.5--2.2\x & 1--2    & no \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{roofline_G128.png}
+\caption{\textbf{Roofline.} Achieved TFLOP/s against arithmetic intensity for every kernel over
+the four layers and nine batch sizes ($G=128$), ordered by geometric-mean speedup. Sloped line:
+measured memory roof (1,668\,GB/s); horizontal lines: FP16 tensor-core and FP32 CUDA-core peaks.}
+\label{fig:roofline}
+\end{figure*}
+
+\subsection{Parallelism matters as much as bytes}
+Figure~\ref{fig:progression} follows our kernels on attn\_out at $M=1$. Split-K is the largest
+single improvement: Triton v1 takes 87.0\us\ with 44 of 108 SMs idle, and Triton v2 takes
+30.7\us, a 2.8\x\ speedup from exposing more parallel work alone. Tile tuning adds little at this
+size (29.7\us). CUDA v1's warp-per-column decomposition, with one wide coalesced read per warp and
+a register-only reduction, reaches 17.4\us, matching Marlin.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{result5_progression.png}
+\caption{\textbf{Kernel progression} on attn\_out at $M=1$, $G=128$, with cuBLAS and Marlin for
+reference. Lower is better.}
+\label{fig:progression}
+\end{figure}
+
+\para{A design for one token is not a design for many.} CUDA v1 is the fastest of our CUDA
+kernels at $M=1$ but scales poorly: on mlp\_up it takes 71, 126, 869 and 3,401\us\ at $M=1, 2, 16$
+and 64. Each warp re-requests all $M$ activation rows for its column, and its arithmetic runs on
+CUDA cores. Tensor cores and shared-memory reuse remove this growth (Table~\ref{tab:cudaversions}):
+CUDA v2 is the best of our CUDA kernels from 2 to 32 tokens, CUDA v2 tuned from 64 tokens on, and
+averaged over all batch sizes CUDA v2 tuned improves on CUDA v1 by about 4.6\x. Even so, at 256
+tokens it reaches only 0.37\x\ of cuBLAS: improving on an earlier custom kernel and beating a
+library baseline are separate claims.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Our CUDA kernels across batch sizes.} Geometric-mean speedup over cuBLAS FP16
+over the four layers ($G=128$), each against cuBLAS in its own job. Bold: best of the three.}
+\label{tab:cudaversions}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{rccc}
+\toprule
+$M$ & CUDA v1 & CUDA v2 & CUDA v2 tuned \\
+\midrule
+1   & \textbf{1.83\x} & 1.77\x & 1.41\x \\
+2   & 1.05\x & \textbf{1.79\x} & 1.39\x \\
+4   & 0.62\x & \textbf{1.76\x} & 1.31\x \\
+8   & 0.34\x & \textbf{1.68\x} & 1.54\x \\
+16  & 0.19\x & \textbf{1.39\x} & 1.30\x \\
+32  & 0.10\x & \textbf{0.85\x} & 0.61\x \\
+64  & 0.05\x & 0.25\x & \textbf{0.53\x} \\
+128 & 0.03\x & 0.15\x & \textbf{0.37\x} \\
+256 & 0.02\x & 0.11\x & \textbf{0.37\x} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\para{How finely to split.} A sweep of 116 valid $W_K$ configurations for CUDA v2 tuned shows
+that the right in-block split is up to 2.7\x\ faster than no split at small and intermediate batch
+sizes; the narrow, deep mlp\_down gains 2.3\x\ at $M=1$. From 128 tokens, no split is best, since
+the output grid already supplies enough work. Our automatic rule attains the best observed latency
+in only 12 of 36 layer and batch combinations; choosing the measured best per layer would reduce
+the summed single-token time from 217.1 to 176.1\us, a potential 1.23\x\ (Appendix,
+Table~\ref{tab:wk}).
+
+\subsection{Group size is nearly free for good kernels}
+Reducing $G$ from 128 to 32 lowers the ideal speedup from 3.88\x\ to 3.56\x. The measured
+single-token cost of the four layers rises by only 1.9--3.3\% for our CUDA kernels and 5.3\% for
+Marlin, but by 9.3\% for TorchAO*, 17.7\% for Triton v2 tuned and 41.5\% for Triton v1
+(Appendix, Figure~\ref{fig:group}). Scale handling, not the metadata bytes, decides the penalty,
+so for a well-designed kernel the group size can be chosen for accuracy.
+
+\subsection{The error comes from rounding, not from the kernels}
+On real Llama-3-8B weights, RTN rounding alone changes the relative $L_2$ output of a layer by
+11.3--14.9\% at $G=128$, 10.4--13.2\% at $G=64$ and 9.5--11.6\% at $G=32$; the largest error
+appears in layer~0 attn\_qkv, whose outlier weights stretch the group scale. Running every
+implementation on the same quantized weights, all 1,944 checks pass (Table~\ref{tab:realweights}).
+The FP16 INT4 kernels, ours included, have a mean relative error of about 0.02\%, on average
+slightly below cuBLAS FP16 itself (ratio 0.83); TorchAO, computing in BF16, has about 0.3\%, within
+its precision-matched limit. The error added by the kernels is thus roughly 500\x\ smaller than the
+error of the 4-bit format.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Kernels on real Llama-3-8B weights} (layers 0 and 4, all shapes, group sizes and
+batch sizes; 216 checks each). Error: mean relative $L_2$. Ratios: the kernel's error over cuBLAS's
+in the same precision (mean of relative $L_2$; worst of max-abs); pass limit 2.0.}
+\label{tab:realweights}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccc}
+\toprule
+Implementation & Error & Mean & Worst & Passed \\
+\midrule
+CUDA v1 (ours)         & 0.021\% & 0.83 & 1.00 & 216/216 \\
+CUDA v2 tuned (ours)   & 0.021\% & 0.83 & 1.01 & 216/216 \\
+Triton v1 (ours)       & 0.021\% & 0.83 & 1.02 & 216/216 \\
+Triton v2 (ours)       & 0.021\% & 0.83 & 1.01 & 216/216 \\
+Triton v2 tuned (ours) & 0.021\% & 0.83 & 1.01 & 216/216 \\
+Marlin                 & 0.021\% & 0.83 & 1.00 & 216/216 \\
+TorchAO (BF16)         & 0.279\% & 0.92 & 1.41 & 216/216 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Discussion and Limitations}
+% =====================================================================
+\para{Implications.} Our results support the hypothesis in both parts: at one token the 16-bit
+baseline is bandwidth-bound and INT4 is substantially faster, but the gain is 1.5--3.1\x\ rather
+than 3.9\x, and it shrinks as the batch grows. Two practical lessons follow. First, once the bytes
+are compressed, the remaining time is governed by parallel decomposition and per-call overhead:
+the same compressed data ran 2.8\x\ faster when split across more programs, and a per-layer split
+choice could add a further 1.23\x. Second, there is no universally best kernel; a serving system
+should select the kernel by batch size and layer shape, using a single-token kernel for interactive
+decoding and tensor-core kernels or dense cuBLAS as batches grow.
+
+\para{Measurement.} Microsecond-scale kernels are easy to mismeasure. A write-based cache flush
+inflated our latencies by up to 1.65\x, most for the fastest kernels, and casts excluded from
+TorchAO's timing would matter in a real FP16 model. Benchmarks of quantized kernels should state
+their flush method and what the timed region contains.
+
+\para{Limitations.} We measure individual layers on one GPU model and four dense shapes; the
+tokens-per-second figures cover the linear layers only and omit attention, the KV cache, the output
+layer and serving overhead. GPU performance counters are disabled for users on our cluster, so our
+diagnoses rely on timing sweeps, compiler statistics and the performance models rather than
+Nsight Compute; the fitted intercepts and rates are regression estimates. Medians of 100 runs do
+not characterize tail latency, and cuBLAS baselines differ slightly between jobs (up to about 4\%
+on attn\_out), which is why each speedup uses its own job's baseline. Real-weight checks cover two
+of 32 decoder blocks with random activations and do not measure perplexity or generated text.
+Finally, we use RTN; GPTQ or AWQ would lower the 10--15\% rounding error with the same storage
+format and kernels.
+
+% =====================================================================
+\section{Conclusion}
+% =====================================================================
+We set out to measure how much of the 3.9\x\ byte reduction of INT4 weight-only quantization
+becomes speed in LLM decoding. On an A100, the answer is 1.5--3.1\x\ at one token for the best
+kernel and 1.5--2.2\x\ for our hand-written CUDA kernel, falling to below parity at 256 tokens. The
+shortfall has identifiable causes: a fixed per-call cost of roughly 8--11\us, unpacking work, and
+insufficient parallelism, which split-K and in-block splitting address directly. The kernels are
+numerically sound on real weights; the accuracy cost lies in the 4-bit format itself. Promising
+next steps are a measured per-layer split choice, a dispatcher that selects kernels by batch size,
+end-to-end evaluation inside a serving engine, and calibrated quantizers evaluated on held-out text.
+
+% =====================================================================
+\section{Acknowledgments}
+% =====================================================================
+We thank Prof.\ Viktor K.\ Prasanna and the EE~451 teaching assistants, Sachini and Hayoung, for
+their guidance throughout the course.
+Computation for this work was performed on the Discovery cluster of the USC Center for Advanced
+Research Computing.
+
+\section{AI Usage}
+We used AI assistants in preparing this work. They helped us rewrite the paper, debug the code,
+and write the Slurm job scripts for the USC CARC cluster. All experiments were run on the cluster
+by the authors, who take full responsibility for the content of this paper.
+
+{\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+% =====================================================================
+\clearpage
+\onecolumn
+\section{Appendix A: Implementation and Evaluation Settings}
+% =====================================================================
+\begin{table}[h]
+\centering
+\caption{\textbf{Settings shared by all implementations.}}
+\label{tab:settings}
+\small
+\begin{tabular}{ll@{\hspace{3em}}ll}
+\toprule
+\multicolumn{2}{l}{\textbf{Hardware and software}} & \multicolumn{2}{l}{\textbf{Benchmark protocol}} \\
+\midrule
+GPU & A100 80\,GB PCIe, 108 SMs, 40\,MB L2 & Layer shapes & 4 (Table~\ref{tab:layers}) \\
+Measured bandwidth & 1,668\,GB/s (1\,GiB copy) & Batch sizes $M$ & 1, 2, 4, 8, 16, 32, 64, 128, 256 \\
+Compute peaks & 312 (FP16 TC), 19.5 (FP32) TFLOP/s & Group sizes $G$ & 32, 64, 128 \\
+CUDA / PyTorch & 13.0 / 2.11 & Implementations & 10 \\
+Triton / TorchAO & 3.6 / 0.18 & Warm-up / timed calls & 25 / 100 (median) \\
+Marlin & via vLLM custom operators & L2 flush & read 256\,MiB before each call \\
+Quantization & symmetric RTN, $w=(q-8)s$ & Correctness & $\le$2\x\ cuBLAS error, same precision \\
+Speed-test weights & random FP16, fixed seed & Measurements & 1,080, all correct \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Data sources.} The full benchmark is CARC job 14591907 (864 cases, eight
+implementations). CUDA v2 and CUDA v2 tuned add 108 version-specific cases each (jobs 15191045
+and 15254708), giving the 1,080 cases; their speedups use the cuBLAS measured in the same job.
+The $W_K$ sweep is from job 15254708, and the real-weight checks from jobs 15251501 and 15619906.
+
+\section{Appendix B: Additional Results}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.95\textwidth]{speedup_G128.png}
+\caption{\textbf{Speedup over cuBLAS FP16 against batch size}, one panel per layer ($G=128$).
+Grey line: parity; dotted line: the ideal INT4 speedup of Eq.~\ref{eq:ideal}.}
+\label{fig:speedup}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.95\textwidth]{pct_peak_G128.png}
+\caption{\textbf{Achieved bandwidth} as a percentage of the measured peak (1,668\,GB/s), per layer
+and batch size ($G=128$), computed from minimum useful bytes.}
+\label{fig:pctpeak}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.75\textwidth]{result3_group_size.png}
+\caption{\textbf{Group size.} Decoder-block speedup against group size at 1 and 16 tokens; dotted:
+the ideal of Eq.~\ref{eq:ideal}.}
+\label{fig:group}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.75\textwidth]{result6_split.png}
+\caption{\textbf{In-block split-K ($W_K$) in CUDA v2 tuned.} Left: speedup over $W_K=1$ at $M=1$ per
+layer (circles: the automatic choice). Right: speedup from the best $W_K$ against batch size.}
+\label{fig:split}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\caption{\textbf{Automatic vs.\ best measured $W_K$} for CUDA v2 tuned at $M=1$, $G=128$.}
+\label{tab:wk}
+\small
+\begin{tabular}{lccc}
+\toprule
+Layer & Automatic ($\mu$s) & Best ($\mu$s) & Gain \\
+\midrule
+attn\_qkv & 26.6  & 25.6 & 1.04\x \\
+attn\_out & 21.5  & 21.5 & 1.00\x \\
+mlp\_up   & 101.4 & 78.8 & 1.29\x \\
+mlp\_down & 67.6  & 50.2 & 1.35\x \\
+\midrule
+Sum       & 217.1 & 176.1 & 1.23\x \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\caption{\textbf{Cost of smaller groups.} Increase in summed four-layer latency at $M=1$ from
+$G=128$ to $G=32$.}
+\label{tab:group}
+\small
+\begin{tabular}{lc}
+\toprule
+Implementation & Latency increase \\
+\midrule
+CUDA v2 (ours)         & 1.9\% \\
+CUDA v2 tuned (ours)   & 2.8\% \\
+CUDA v1 (ours)         & 3.3\% \\
+Marlin                 & 5.3\% \\
+TorchAO*               & 9.3\% \\
+Triton v2 tuned (ours) & 17.7\% \\
+Triton v1 (ours)       & 41.5\% \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{\textbf{RTN rounding error on real Llama-3-8B weights} (relative $L_2$ output error,
+range over the four shapes and decoder layers 0 and 4; FP32 on CPU, 16 random activation rows).}
+\label{tab:rtn}
+\small
+\begin{tabular}{lcc}
+\toprule
+Group size & Minimum & Maximum \\
+\midrule
+128 & 11.27\% & 14.92\% \\
+64  & 10.40\% & 13.20\% \\
+32  & 9.54\%  & 11.56\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
